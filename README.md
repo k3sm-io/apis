@@ -1,3 +1,23 @@
+<!-- markframe:start -->
+<p align="center">
+  <img src="./brand/readme/hero.svg" width="100%" alt="k3sm apis -- Shared contracts first. Zero cyclic deps."/>
+</p>
+
+<p align="center">
+  <a href="#where-this-fits"><img src="./brand/readme/nav-build-order.svg" alt="Build Order"/></a>&nbsp;
+  <a href="#whats-here"><img src="./brand/readme/nav-layout.svg" alt="Layout"/></a>&nbsp;
+  <a href="https://github.com/k3sm-io/k3sm"><img src="./brand/readme/nav-k3sm-core.svg" alt="k3sm Core"/></a>&nbsp;
+  <a href="https://github.com/k3sm-io/runtimed"><img src="./brand/readme/nav-runtimed.svg" alt="runtimed"/></a>
+</p>
+
+<p align="center">
+  <a href="#whats-here"><img src="./brand/readme/card-mlx-mesh-budget-update-crds.svg" width="48.8%" alt="MLX, Mesh, Budget &amp; Update CRDs"/></a>&nbsp;
+  <a href="#where-this-fits"><img src="./brand/readme/card-contract-first-wire-stability.svg" width="48.8%" alt="Contract-First Wire Stability"/></a>
+</p>
+
+---
+<!-- markframe:end -->
+
 # apis
 
 `k3sm.io/apis` is the shared-contract module for k3sm, a macOS-native Kubernetes distribution
