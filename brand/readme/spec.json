@@ -1,0 +1,122 @@
+{
+  "palette": "github-slate",
+  "palette_overrides": {
+    "bg": "#0a0b0d",
+    "card": "#101216",
+    "subcard": "#161920",
+    "chip": "#1a1d24",
+    "border": "#23262c",
+    "border_light": "#454a53",
+    "fg": "#f3f4f6",
+    "muted": "#9aa1a9",
+    "dim": "#6b7177",
+    "cyan": "#7d97ff",
+    "blue": "#6f88fe",
+    "violet": "#b9c5ff",
+    "teal": "#4cc287",
+    "amber": "#e0a33e",
+    "coral": "#c9302c"
+  },
+  "attribution": false,
+  "divider": true,
+  "hero": {
+    "wordmark": "k3sm apis",
+    "eyebrow": "SHARED GRPC & CRD CONTRACTS  \u00b7  GO",
+    "mark": {
+      "svg_file": "../k3sm-mark-flutter.svg",
+      "preserve_colors": true,
+      "tile_from": "#070d3d",
+      "tile_to": "#05092b",
+      "tile_border": "#3a4380"
+    },
+    "headline": [
+      "Shared contracts first.",
+      "Zero cyclic deps."
+    ],
+    "headline_second_accent": "cyan",
+    "subtitle": [
+      "Holds gRPC protobufs, CRDs, and shared Go types for k3sm.",
+      "Imported by runtimed, darwin-net, and k3sm with zero cycles."
+    ],
+    "chips": [
+      {
+        "label": "gRPC Protobufs",
+        "accent": "cyan"
+      },
+      {
+        "label": "9 Custom Resources",
+        "accent": "blue"
+      },
+      {
+        "label": "Zero Internal Deps",
+        "accent": "teal"
+      }
+    ],
+    "schematic": {
+      "title": "DEPENDENCY ROOT",
+      "left": {
+        "title": "APIS",
+        "sub": "proto + crd"
+      },
+      "center": {
+        "title": "DAEMONS",
+        "sub1": "runtimed",
+        "sub2": "darwin-net"
+      },
+      "right": {
+        "title": "k3sm",
+        "sub": "binary"
+      },
+      "status": "acyclic root \u00b7 additive compat",
+      "status_accent": "teal",
+      "status_pulse": true
+    },
+    "alt": "k3sm apis -- Shared contracts first. Zero cyclic deps."
+  },
+  "nav": [
+    {
+      "label": "Build Order",
+      "url": "#where-this-fits",
+      "accent": "cyan"
+    },
+    {
+      "label": "Layout",
+      "url": "#whats-here",
+      "accent": "blue"
+    },
+    {
+      "label": "k3sm Core",
+      "url": "https://github.com/k3sm-io/k3sm",
+      "accent": "teal"
+    },
+    {
+      "label": "runtimed",
+      "url": "https://github.com/k3sm-io/runtimed",
+      "accent": "amber"
+    }
+  ],
+  "cards": [
+    {
+      "eyebrow": "CRDS  \u00b7  MACOS CLUSTER TYPES",
+      "title": "MLX, Mesh, Budget & Update CRDs",
+      "accent": "cyan",
+      "url": "#whats-here",
+      "lines": [
+        "Defines MLXModel, MeshPeer, Interconnect, HelmChart,",
+        "UpdatePolicy, and NodeBudgetPolicy schemas."
+      ],
+      "footer": "k3sm.io/apis  \u00b7  Go module"
+    },
+    {
+      "eyebrow": "ARCHITECTURE  \u00b7  BUILD ORDER",
+      "title": "Contract-First Wire Stability",
+      "accent": "blue",
+      "url": "#where-this-fits",
+      "lines": [
+        "Wire and CRD changes land in apis first so readers",
+        "tolerate additive fields before go.mod bumps."
+      ],
+      "footer": "apis -> runtimed + darwin-net -> k3sm"
+    }
+  ]
+}
