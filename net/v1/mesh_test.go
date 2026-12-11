@@ -40,10 +40,10 @@ var fixedMeshTime = metav1.NewTime(time.Date(2026, 6, 25, 12, 0, 0, 0, time.UTC)
 func sampleMeshPeer() *MeshPeer {
 	return &MeshPeer{
 		TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "MeshPeer"},
-		ObjectMeta: metav1.ObjectMeta{Name: "studio-1", ResourceVersion: "42", Labels: map[string]string{"k3sm.io/role": "worker"}},
+		ObjectMeta: metav1.ObjectMeta{Name: "node-1", ResourceVersion: "42", Labels: map[string]string{"k3sm.io/role": "worker"}},
 		Spec: MeshPeerSpec{
 			SchemaVersion: MeshPeerSchemaVersion,
-			NodeName:      "studio-1",
+			NodeName:      "node-1",
 			PublicKey:     "fakeBase64PublicKey0000000000000000000000000=",
 			Endpoint:      "192.168.1.20:51820",
 			Endpoints: []EndpointCandidate{
@@ -141,7 +141,7 @@ func TestMeshPeerDeepCopy(t *testing.T) {
 	if orig.Spec.Endpoints[0].Address != "192.168.1.20:51820" {
 		t.Fatalf("DeepCopy shared Endpoints backing array: %v", orig.Spec.Endpoints)
 	}
-	if orig.Spec.NodeName != "studio-1" || !orig.Status.Reachable {
+	if orig.Spec.NodeName != "node-1" || !orig.Status.Reachable {
 		t.Fatalf("DeepCopy shared scalar state: %#v", orig.Spec)
 	}
 	// The status time pointer must be a distinct allocation.
@@ -163,7 +163,7 @@ func TestMeshPeerListDeepCopy(t *testing.T) {
 	}
 	cp := list.DeepCopy()
 	cp.Items[0].Spec.NodeName = "mutated"
-	if list.Items[0].Spec.NodeName != "studio-1" {
+	if list.Items[0].Spec.NodeName != "node-1" {
 		t.Fatalf("list DeepCopy shared item state: %q", list.Items[0].Spec.NodeName)
 	}
 	if _, ok := list.DeepCopyObject().(*MeshPeerList); !ok {
@@ -294,7 +294,7 @@ func TestMeshPeerEndpointMustBeHostPort(t *testing.T) {
 			specErr := spec.Validate()
 
 			req := MeshEnrollRequest{
-				NodeName:  "studio-1",
+				NodeName:  "node-1",
 				PublicKey: "fakeBase64PublicKey0000000000000000000000000=",
 				Endpoint:  tc.endpoint,
 			}.WithDefaults()
@@ -383,10 +383,10 @@ func TestMeshEnrollResponseWithDefaults(t *testing.T) {
 	t.Run("does not alias peer AllowedIPs", func(t *testing.T) {
 		t.Parallel()
 		in := MeshEnrollResponse{
-			NodeName: "studio-1",
+			NodeName: "node-1",
 			PodCIDR:  "100.64.1.0/24",
 			Peers: []MeshPeerSpec{
-				{NodeName: "studio-2", AllowedIPs: []string{"100.64.2.0/24"}},
+				{NodeName: "node-2", AllowedIPs: []string{"100.64.2.0/24"}},
 			},
 		}
 		out := in.WithDefaults()
@@ -406,13 +406,13 @@ func TestMeshEnrollRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	req := MeshEnrollRequest{
-		NodeName:  "studio-1",
+		NodeName:  "node-1",
 		PublicKey: "fakeBase64PublicKey0000000000000000000000000=",
 		Endpoint:  "192.168.1.20:51820",
 		PodCIDR:   "100.64.1.0/24",
 	}.WithDefaults()
 	resp := MeshEnrollResponse{
-		NodeName: "studio-1",
+		NodeName: "node-1",
 		PodCIDR:  "100.64.1.0/24",
 		MeshIP:   "100.64.1.1",
 		Peers:    []MeshPeerSpec{sampleMeshPeer().Spec},
@@ -617,7 +617,7 @@ func TestMeshPeerEndpointsDecodeAndValidate(t *testing.T) {
 		if obj.Spec.SchemaVersion != 1 {
 			t.Fatalf("old reader sees schemaVersion %d, want 1 (it skips any other stamp)", obj.Spec.SchemaVersion)
 		}
-		if obj.Spec.Endpoint != "192.168.1.20:51820" || obj.Spec.NodeName != "studio-1" || len(obj.Spec.AllowedIPs) != 1 {
+		if obj.Spec.Endpoint != "192.168.1.20:51820" || obj.Spec.NodeName != "node-1" || len(obj.Spec.AllowedIPs) != 1 {
 			t.Fatalf("old reader lost a field it knows: %+v", obj.Spec)
 		}
 	})
