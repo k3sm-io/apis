@@ -51,23 +51,23 @@ func sampleInterconnect() *Interconnect {
 			Medium:            MediumThunderbolt,
 			Fallback:          InterconnectFallbackNetwork,
 			Enabled:           true,
-			ExcludedNodes:     []string{"studio-3"},
+			ExcludedNodes:     []string{"node-3"},
 			AllowedNamespaces: []string{"mlx", "default"},
 		},
 		Status: InterconnectStatus{
 			Members: []InterconnectMember{
 				{
-					Node: "studio-1", Index: 0, Address: "169.254.0.1", State: InterconnectMemberUp,
-					SpeedGbps: 80, Segment: "seg-0", ReachablePeers: []string{"studio-2"},
+					Node: "node-1", Index: 0, Address: "169.254.0.1", State: InterconnectMemberUp,
+					SpeedGbps: 80, Segment: "seg-0", ReachablePeers: []string{"node-2"},
 					LastTransition: fixedLinkTime.DeepCopy(),
 				},
 				{
-					Node: "studio-2", Index: 1, Address: "169.254.0.9", State: InterconnectMemberUp,
-					SpeedGbps: 80, Segment: "seg-0", ReachablePeers: []string{"studio-1"},
+					Node: "node-2", Index: 1, Address: "169.254.0.9", State: InterconnectMemberUp,
+					SpeedGbps: 80, Segment: "seg-0", ReachablePeers: []string{"node-1"},
 					LastTransition: fixedLinkTime.DeepCopy(),
 				},
 			},
-			Segments:     []InterconnectSegment{{ID: "seg-0", Nodes: []string{"studio-1", "studio-2"}}},
+			Segments:     []InterconnectSegment{{ID: "seg-0", Nodes: []string{"node-1", "node-2"}}},
 			AttachedPods: 2,
 			ArmedBy:      "system:admin",
 			ArmedAt:      fixedLinkTime.DeepCopy(),
@@ -290,7 +290,7 @@ func sampleReport() InterconnectReport {
 		PeerDomainUUIDs:  []string{"8b1c0e2a-0000-4000-8000-000000000002"},
 		Carrier:          true,
 		SpeedGbps:        80,
-		ReachablePeers:   []string{"studio-2"},
+		ReachablePeers:   []string{"node-2"},
 	}
 }
 
@@ -717,7 +717,7 @@ func TestInterconnectDeepCopy(t *testing.T) {
 	list := &InterconnectList{Items: []Interconnect{*sampleInterconnect()}}
 	lcp := list.DeepCopy()
 	list.Items[0].Status.Segments[0].Nodes[0] = "x"
-	if lcp.Items[0].Status.Segments[0].Nodes[0] != "studio-1" {
+	if lcp.Items[0].Status.Segments[0].Nodes[0] != "node-1" {
 		t.Fatal("list DeepCopy shared items")
 	}
 	if _, ok := list.DeepCopyObject().(*InterconnectList); !ok {

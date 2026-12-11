@@ -10,7 +10,7 @@
     "fallback": "network",
     "enabled": true,
     "excludedNodes": [
-      "studio-3"
+      "node-3"
     ],
     "allowedNamespaces": [
       "mlx",
@@ -20,26 +20,26 @@
   "status": {
     "members": [
       {
-        "node": "studio-1",
+        "node": "node-1",
         "index": 0,
         "address": "169.254.0.1",
         "state": "up",
         "speedGbps": 80,
         "segment": "seg-0",
         "reachablePeers": [
-          "studio-2"
+          "node-2"
         ],
         "lastTransition": "2026-10-05T12:00:00Z"
       },
       {
-        "node": "studio-2",
+        "node": "node-2",
         "index": 1,
         "address": "169.254.0.9",
         "state": "up",
         "speedGbps": 80,
         "segment": "seg-0",
         "reachablePeers": [
-          "studio-1"
+          "node-1"
         ],
         "lastTransition": "2026-10-05T12:00:00Z"
       }
@@ -48,8 +48,8 @@
       {
         "id": "seg-0",
         "nodes": [
-          "studio-1",
-          "studio-2"
+          "node-1",
+          "node-2"
         ]
       }
     ],

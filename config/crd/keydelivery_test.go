@@ -187,7 +187,7 @@ func TestKeyDeliveryCRDMatchesTheGoTypes(t *testing.T) {
 	}
 }
 
-// TestKeyDeliveryImmutableFields (U18) asserts every spec field carries its
+// TestKeyDeliveryImmutableFields asserts every spec field carries its
 // transition rule (self == oldSelf; the map comparison for items), and that
 // every field is required, without which the rule would not run for a field
 // absent at create. apis has no CEL evaluator, so the rule is pinned by text
@@ -238,7 +238,7 @@ func TestKeyDeliveryImmutableFields(t *testing.T) {
 	}
 }
 
-// TestKeyDeliveryRequiredFields (U18) pins the required set, and that no
+// TestKeyDeliveryRequiredFields pins the required set, and that no
 // spec field carries a default.
 func TestKeyDeliveryRequiredFields(t *testing.T) {
 	t.Parallel()
@@ -256,7 +256,7 @@ func TestKeyDeliveryRequiredFields(t *testing.T) {
 	}
 }
 
-// TestKeyDeliveryRequestedByMatchesEntryUID (U18) runs the cross-field rule,
+// TestKeyDeliveryRequestedByMatchesEntryUID runs the cross-field rule,
 // pinned by text and transcribed, and the requestedBy pattern.
 func TestKeyDeliveryRequestedByMatchesEntryUID(t *testing.T) {
 	t.Parallel()
@@ -288,7 +288,7 @@ func TestKeyDeliveryRequestedByMatchesEntryUID(t *testing.T) {
 	}
 }
 
-// TestKeyDeliveryConditionsListMap (U18) asserts each condition type appears
+// TestKeyDeliveryConditionsListMap asserts each condition type appears
 // once.
 func TestKeyDeliveryConditionsListMap(t *testing.T) {
 	t.Parallel()
@@ -307,7 +307,7 @@ func TestKeyDeliveryConditionsListMap(t *testing.T) {
 	}
 }
 
-// TestKeyDeliveryRefusesSystemEntry (U18) asserts a system entry, valid as an
+// TestKeyDeliveryRefusesSystemEntry asserts a system entry, valid as an
 // API entry, is refused on a KeyDelivery.
 func TestKeyDeliveryRefusesSystemEntry(t *testing.T) {
 	t.Parallel()
@@ -322,7 +322,7 @@ func TestKeyDeliveryRefusesSystemEntry(t *testing.T) {
 	}
 }
 
-// TestEntryGrammarVectors (U19) runs the shared vector table from
+// TestEntryGrammarVectors runs the shared vector table from
 // keystore/entry through spec.entry's schema: the pattern, the maxLength and
 // each CEL rule. Each row gives its Valid verdict under the grammar rules and
 // its KeyDelivery verdict once the system refusal is added.

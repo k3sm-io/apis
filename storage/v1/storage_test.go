@@ -325,7 +325,7 @@ func TestNodeTopology(t *testing.T) {
 
 	t.Run("defaults key to hostname label", func(t *testing.T) {
 		t.Parallel()
-		out := NodeTopology{NodeName: "studio-1"}.WithDefaults()
+		out := NodeTopology{NodeName: "node-1"}.WithDefaults()
 		if out.Key != TopologyKeyHostname {
 			t.Fatalf("Key = %q, want %q", out.Key, TopologyKeyHostname)
 		}
@@ -343,7 +343,7 @@ func TestNodeTopology(t *testing.T) {
 
 	t.Run("does not mutate receiver", func(t *testing.T) {
 		t.Parallel()
-		in := NodeTopology{NodeName: "studio-1"}
+		in := NodeTopology{NodeName: "node-1"}
 		_ = in.WithDefaults()
 		if in.Key != "" {
 			t.Fatalf("receiver mutated: Key = %q", in.Key)
@@ -375,7 +375,7 @@ func TestJSONRoundTrip(t *testing.T) {
 		},
 		{
 			"NodeTopology",
-			NodeTopology{Key: TopologyKeyHostname, NodeName: "studio-1"},
+			NodeTopology{Key: TopologyKeyHostname, NodeName: "node-1"},
 			func() any { return &NodeTopology{} },
 		},
 	}
@@ -423,7 +423,7 @@ func TestJSONFieldNames(t *testing.T) {
 
 	t.Run("NodeTopology", func(t *testing.T) {
 		t.Parallel()
-		b, err := json.Marshal(NodeTopology{Key: TopologyKeyHostname, NodeName: "studio-1"})
+		b, err := json.Marshal(NodeTopology{Key: TopologyKeyHostname, NodeName: "node-1"})
 		if err != nil {
 			t.Fatal(err)
 		}

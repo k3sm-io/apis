@@ -156,10 +156,11 @@ type BudgetCapacity struct {
 	// with no performance level split.
 	CPUEfficiencyCores *int64 `json:"cpuEfficiencyCores,omitempty"`
 	// GPUPresent reports whether the node advertises a GPU to pods (the
-	// mlx.k3sm.io/gpu extended resource). Unset means the producer does not
+	// extended GPU resource, mlx.k3sm.io/gpu or k3sm.io/gpu). Unset means the producer does not
 	// know.
 	GPUPresent *bool `json:"gpuPresent,omitempty"`
-	// GPUCount is the count of the mlx.k3sm.io/gpu extended resource the
+	// GPUCount is the count of the extended GPU resource (mlx.k3sm.io/gpu, also
+	// advertised as k3sm.io/gpu) the
 	// node advertises, 0 when it advertises none. A count above 0 requires
 	// GPUPresent true.
 	GPUCount *int64 `json:"gpuCount,omitempty"`

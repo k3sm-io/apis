@@ -109,7 +109,7 @@ func itemsTransitionAdmitted(t *testing.T, node map[string]any, self, oldSelf []
 	return true
 }
 
-// TestKeyDeliveryItemsSchema (U65) pins spec.items: required, no default, 1
+// TestKeyDeliveryItemsSchema pins spec.items: required, no default, 1
 // to 8 items, unique keys, the key pattern and both maxLengths.
 func TestKeyDeliveryItemsSchema(t *testing.T) {
 	t.Parallel()
@@ -187,7 +187,7 @@ func TestItemKeyMatchesIsConfigMapKey(t *testing.T) {
 	}
 }
 
-// TestKeyDeliveryHasNoDataKey (U65) asserts dataKey is gone from the schema.
+// TestKeyDeliveryHasNoDataKey asserts dataKey is gone from the schema.
 func TestKeyDeliveryHasNoDataKey(t *testing.T) {
 	t.Parallel()
 	if _, ok := specProps(t, keyDeliveryVersion(t))["dataKey"]; ok {
@@ -198,7 +198,7 @@ func TestKeyDeliveryHasNoDataKey(t *testing.T) {
 	}
 }
 
-// TestItemsReorderAcceptedChangeRefused (U65) runs the items transition rule:
+// TestItemsReorderAcceptedChangeRefused runs the items transition rule:
 // a reorder is accepted; a changed field, a changed key, an added or a
 // removed item is refused.
 func TestItemsReorderAcceptedChangeRefused(t *testing.T) {
@@ -224,7 +224,7 @@ func TestItemsReorderAcceptedChangeRefused(t *testing.T) {
 	}
 }
 
-// TestItemsCELCostWithinBudget (U65) bounds the cost of spec.items' CEL from
+// TestItemsCELCostWithinBudget bounds the cost of spec.items' CEL from
 // the schema's own limits. apis carries no CEL cost estimator, so this is an
 // upper bound, not the apiserver's estimate: the transition rule visits at
 // most maxItems x maxItems pairs, each comparing a key (maxLength) and a field
@@ -250,7 +250,7 @@ func TestItemsCELCostWithinBudget(t *testing.T) {
 	}
 }
 
-// TestFieldEnumEqualsCredentialTable (U66) asserts the CRD's field enum is
+// TestFieldEnumEqualsCredentialTable asserts the CRD's field enum is
 // exactly the credential table's union, in order. The enum is written by
 // hand in the manifest; this test is what keeps it generated from the table.
 func TestFieldEnumEqualsCredentialTable(t *testing.T) {
@@ -265,7 +265,7 @@ func TestFieldEnumEqualsCredentialTable(t *testing.T) {
 	}
 }
 
-// TestSchemaRefusesRefreshTokenField (U66) asserts an item naming the
+// TestSchemaRefusesRefreshTokenField asserts an item naming the
 // refresh token, or any refresh field, is refused by the schema.
 func TestSchemaRefusesRefreshTokenField(t *testing.T) {
 	t.Parallel()
@@ -286,7 +286,7 @@ func TestSchemaRefusesRefreshTokenField(t *testing.T) {
 	}
 }
 
-// TestKeyDeliveryReasonDescriptions (U68) asserts the conditions' description
+// TestKeyDeliveryReasonDescriptions asserts the conditions' description
 // lists the CredentialValid reasons and ProjectionInvalid, says Ready means
 // delivered, and says Valid, Expiring and RefreshFailing share True.
 func TestKeyDeliveryReasonDescriptions(t *testing.T) {
@@ -354,7 +354,7 @@ func TestConditionItemSchemaMatchesUpstream(t *testing.T) {
 	}
 }
 
-// TestConditionsCarryObservedGeneration (U68) asserts every condition must
+// TestConditionsCarryObservedGeneration asserts every condition must
 // carry observedGeneration.
 func TestConditionsCarryObservedGeneration(t *testing.T) {
 	t.Parallel()

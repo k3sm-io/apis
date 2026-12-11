@@ -25,8 +25,8 @@ const (
 )
 
 // ArtifactRef names a model stored as an OCI artifact in the cluster registry.
-// It is the one shape every model kind embeds (MLXModel today, LlamaModel
-// when it lands), so the operator, the pusher and the runtime agree on what a
+// It is the one shape every model kind embeds (MLXModel today, and any
+// later model kind), so the operator, the pusher and the runtime agree on what a
 // stored model reference is.
 //
 // It holds only plain strings, so a value copy is a deep copy.
