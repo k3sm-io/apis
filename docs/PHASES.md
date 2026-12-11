@@ -465,7 +465,7 @@ phases:
     status: todo
     strategy: phased (multi-node launchd rolling restart)
     depends_on: []
-    note: "Encoded from the milestone plan; the spike answers were binding inputs. apis is Wave 1 of M15 (consumer-first review order; the three waves ship in one binary, so the only skew is cross-node — hence the named exception). Every change is additive: a new HandlerName + SandboxBackend enum value 6, the sizing fields 100/101 renamed guest_vcpus/guest_memory_bytes with the banner rewritten (same numbers, no wire break), the guest/v1 header amended to admit a host-side-adapter topology with its own lockstep pin and trust note, and the GetRuntimeInfoResponse field-101 deferral recorded. NO Swift artifact lives in apis: the helper's stubs are generated in its own package from these .proto files, via Swift codegen). Amended 2026-10-10: SANDBOX_BACKEND_CONTAINER_VM is 6; M19 (the wasm RuntimeClass) took 5 first."
+    note: "Encoded from the milestone plan; the spike answers were binding inputs. apis is Wave 1 of M15 (consumer-first review order; the three waves ship in one binary, so the only skew is cross-node — hence the named exception). Every change is additive: a new HandlerName + SandboxBackend enum value 6, the sizing fields 100/101 renamed guest_vcpus/guest_memory_bytes with the banner rewritten (same numbers, no wire break), the guest/v1 header amended to admit a host-side-adapter topology with its own lockstep pin and trust note, and the GetRuntimeInfoResponse field-101 deferral recorded. NO Swift artifact lives in apis: the helper's stubs are generated in its own package from these .proto files, via Swift codegen. Amended 2026-10-10: SANDBOX_BACKEND_CONTAINER_VM is 6; M19 (the wasm RuntimeClass) took 5 first."
     subphases:
       - id: M15.1
         title: HandlerContainerVM + SANDBOX_BACKEND_CONTAINER_VM + guest_vcpus/guest_memory_bytes rename + the guest/v1 header amendment
@@ -496,7 +496,7 @@ phases:
     status: todo
     strategy: hard cut
     depends_on: []
-    note: "Encoded from the milestone plan. apis is DOCS-ONLY in M16 — no proto change, no CRD field, no new type. The mlx.k3sm.io/gpu resource KEY stays stable and is the stable contract; its COUNT semantics become a k3sm node policy (two slots per Mac admitted by a cumulative wired-memory fit."
+    note: "Encoded from the milestone plan. apis is DOCS-ONLY in M16 — no proto change, no CRD field, no new type. The mlx.k3sm.io/gpu resource KEY stays stable and is the stable contract; its COUNT semantics become a k3sm node policy (two slots per Mac admitted by a cumulative wired-memory fit)."
     subphases:
       - id: M16.1
         title: mlx/v1alpha1 doc.go stability note — capacity COUNT is a k3sm node policy
@@ -574,7 +574,7 @@ phases:
             desc: "runtime/v1: HandlerWasm = \"wasm\" + a DefaultHandlerConfig row → SANDBOX_BACKEND_WASM = 5 (additive; validBackend accepts it from SandboxBackend_name; ErrUnknownHandler keeps failing closed on anything else)."
           - id: M19.1-d2
             done: true
-            desc: "runtime/v1: the canonical wasm image platform tuple (wasi/wasm32, plus the alias tuples wasi/wasm, wasip1/wasm32, wasip2/wasm32) and the RuntimeCondition type string ConditionWasmBackendAvailable as exported constants, so runtimed and k3sm import one definition, amended: AnnotationWasmSignature (k3sm.io/wasm-signature) and AnnotationWasmSignatureKey (k3sm.io/wasm-signature-key), read only by the provider, and the additive PodBox message wasm_signature { bool required; bytes public_key_spki_der; } at the next free 100+ field number, pod-level, DER not PEM."
+            desc: "runtime/v1: the canonical wasm image platform tuple (wasi/wasm32, plus the alias tuples wasi/wasm, wasip1/wasm32, wasip2/wasm32) and the RuntimeCondition type string ConditionWasmBackendAvailable as exported constants, so runtimed and k3sm import one definition. Amended: AnnotationWasmSignature (k3sm.io/wasm-signature) and AnnotationWasmSignatureKey (k3sm.io/wasm-signature-key), read only by the provider, and the additive PodBox message wasm_signature { bool required; bytes public_key_spki_der; } at the next free 100+ field number, pod-level, DER not PEM."
           - id: M19.1-d3
             done: true
             desc: "TestHandlerTable pins the new row, the unknown-handler refusal and the numeric pin SandboxBackend_name[5] == WASM; golden fixtures updated; the buf breaking baseline refreshed."
@@ -902,7 +902,7 @@ in-code initramfs sha256 pin (`--guest-artifacts-dir` is unsupported skew).
 ### M11.1 — guest/v1 contract + platform/hostPath carves + Rosetta constants ✅
 **Deliverables**
 - ✅ `M11.1-d1` **`k3sm.io/apis/guest/v1`** — the whole VM contract family in one home (deliberately no `vm/v1`): `GuestAgent` (Health/ContainerEvents/Exec/Logs (reusing `runtime/v1` stream messages, single-pod-guest semantics documented)/Stats/Stop), `GuestSpec` (`guest-spec.json` = its proto-JSON), `VMHostSpec` (`vmhost.spec.json` = its proto-JSON). Placement rationale + compat posture in the package doc; `doc.go` required.
-- ✅ `M11.1-d2` **`runtime/v1` carves** (additive; re-narrow each reserved range + rewrite the band comments honestly). *Re-scoped 2026-08-29* — **remaining** (an earlier change landed `ImageManifest.platform = 100` + `index_digest = 101` on 2026-08-10; M12.1's `image_pull_policy` already occupies `Container` 101): `Container.image_platform = 100` (the pinned number — the band comment reserves it by name; the existing `Platform` message, never a string; rewrite the band comment, re-carve `reserved 102 to 149` minus 101); `Volume.host_path = 8` + `HostPathVolumeSource{path,type}` as a **verbatim corev1 mirror, consumer-less** (guest hostPath fail-closed until the human-gated hostPath decision; and the `Container.command` doc comment gains the **discriminator** (absolute path ⇒ M0 host-binary convention; OCI ref ⇒ image-config merge). The `ImageManifest` half of the old text is **already done** — do not re-carve it.
+- ✅ `M11.1-d2` **`runtime/v1` carves** (additive; re-narrow each reserved range + rewrite the band comments honestly). *Re-scoped 2026-08-29* — **remaining** (an earlier change landed `ImageManifest.platform = 100` + `index_digest = 101` on 2026-08-10; M12.1's `image_pull_policy` already occupies `Container` 101): `Container.image_platform = 100` (the pinned number — the band comment reserves it by name; the existing `Platform` message, never a string; rewrite the band comment, re-carve `reserved 102 to 149` minus 101); `Volume.host_path = 8` + `HostPathVolumeSource{path,type}` as a **verbatim corev1 mirror, consumer-less** (guest hostPath fail-closed until the human-gated hostPath decision); and the `Container.command` doc comment gains the **discriminator** (absolute path ⇒ M0 host-binary convention; OCI ref ⇒ image-config merge). The `ImageManifest` half of the old text is **already done** — do not re-carve it.
 - ✅ `M11.1-d3` **Constants**: `k3sm.io/rosetta`, `k3sm.io/rosetta-linux` (composition documented), `k3sm.io/image-platform` (pod-level annotation → per-container stamp). No string literals in consumers.
 - ✅ `M11.1-d4` **DESIGN edits** (m8-Res.19 pattern): §5a multi-arch pull sentence + §5c/§6 third-entitled-artifact (`k3sm-vmhost`) prose — pre-encoded by the roadmap PR, kept truthful by this wave.
 
@@ -938,8 +938,8 @@ consumer-first, so `darwin-net` and `k3sm` build against these types. **Phased**
 wireguard MeshPeer protocol / AllowedIPs change) — the exception covers the cross-node endpoint
 protocol and route change plus the additive `k3sm-netd` helper IPC minor bump, not AllowedIPs
 (unchanged) and not the schema stamp. **`MeshPeerSchemaVersion` stays 1**: `BuildPlan` skips any
-peer whose stamp differs, so a bump would blackhole every new node from every old reader
-; `Endpoints` is an additive list that needs no reader gating. The `MLXModel` CRD CEL
+peer whose stamp differs, so a bump would blackhole every new node from every old reader;
+`Endpoints` is an additive list that needs no reader gating. The `MLXModel` CRD CEL
 rule that rejects `spec.distributed` is **not** flipped here; it flips in the same change as the
 `k3sm` operator that honours it, so a cluster can never accept `ranks: 2` and serve
 single-node. No `Validate` check in `apis` needs the node index; the server-side check does.

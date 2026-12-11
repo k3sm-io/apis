@@ -103,13 +103,13 @@ every change.
 The Go-only packages (`net/v1`, `storage/v1`) follow the same additive-only discipline by
 convention: existing exported fields, functions, and constants are stable, and new fields are
 optional additions. The alpha custom resources (`mlx/v1alpha1`, `updates/v1alpha1`,
-`budget/v1alpha1` and `net/v1alpha1`, which holds `Interconnect`) may change incompatibly between
+`budget/v1alpha1`, `keystore/v1alpha1`, which holds `KeyDelivery`, and `net/v1alpha1`, which holds `Interconnect`) may change incompatibly between
 releases; each package comment says so. Their group names and label and annotation keys stay
 stable node- and scheduler-facing identifiers even while the field shapes are not.
 
 Custom resources are served and stored at a single version today: `v1` for `MeshPeer`,
 `HelmChart` and `HelmChartConfig`; `v1alpha1` for `MLXModel`, `Interconnect`, `Update`,
-`UpdatePolicy`, `NodeBudget` and `NodeBudgetPolicy`. Within a served version, payload evolution rides an explicit
+`UpdatePolicy`, `NodeBudget`, `NodeBudgetPolicy` and `KeyDelivery`. Within a served version, payload evolution rides an explicit
 schema version field on the object's spec rather than a new API version.
 
 ## Contributing
