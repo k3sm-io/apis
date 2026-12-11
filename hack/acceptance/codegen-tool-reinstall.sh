@@ -23,30 +23,30 @@
 # the fake buf and never touch this tree. Assertions are on the sentinel log
 # and exit codes only.
 #
-#   b389.1  BLOCKING  wiring: buf-env.sh defines tool_version_matches; gen.sh
+#   codegen-tool-reinstall.1  BLOCKING  wiring: buf-env.sh defines tool_version_matches; gen.sh
 #                     and ci.sh both call it; ci.sh carries no ad-hoc
 #                     `"v$(buf --version` transform of its own.
-#   b389.2  BLOCKING  helper table: pinned version in each tool's real shape
+#   codegen-tool-reinstall.2  BLOCKING  helper table: pinned version in each tool's real shape
 #                     matches; wrong / garbled / erroring / empty / absent do
 #                     not; the fixtures (not a real toolchain) resolve.
-#   b389.3  BLOCKING  gen.sh with all three tools at their pins exits 0 and
+#   codegen-tool-reinstall.3  BLOCKING  gen.sh with all three tools at their pins exits 0 and
 #                     installs nothing (sentinel empty).
-#   b389.4  BLOCKING  gen.sh with all three at a wrong version reinstalls each
+#   codegen-tool-reinstall.4  BLOCKING  gen.sh with all three at a wrong version reinstalls each
 #                     at exactly its pin (<module>@<pin> per tool).
-#   b389.5  BLOCKING  gen.sh with only buf wrong reinstalls only buf.
-#   b389.6  BLOCKING  gen.sh with a garbled, an erroring (right-looking stdout,
+#   codegen-tool-reinstall.5  BLOCKING  gen.sh with only buf wrong reinstalls only buf.
+#   codegen-tool-reinstall.6  BLOCKING  gen.sh with a garbled, an erroring (right-looking stdout,
 #                     non-zero exit), and an empty --version reinstalls all
 #                     three — the check fails toward reinstall.
-#   b389.7  BLOCKING  sourcing gen.sh installs and generates nothing, and
+#   codegen-tool-reinstall.7  BLOCKING  sourcing gen.sh installs and generates nothing, and
 #                     exposes needs_install (true for wrong, false for pinned).
-#   b389.8  BLOCKING  gen.sh, buf-env.sh, ci.sh and this gate parse (`bash -n`).
+#   codegen-tool-reinstall.8  BLOCKING  gen.sh, buf-env.sh, ci.sh and this gate parse (`bash -n`).
 #
 # RED BEFORE THE WORK: with only gen.sh reverted to the presence-only need(),
-# b389.4, b389.5 and b389.6 fail (the stale binaries are present, so nothing is
-# reinstalled and the sentinel log stays empty), b389.1b fails (gen.sh does not
-# call the shared helper), and b389.7 fails (no sourceable needs_install).
+# codegen-tool-reinstall.4, codegen-tool-reinstall.5 and codegen-tool-reinstall.6 fail (the stale binaries are present, so nothing is
+# reinstalled and the sentinel log stays empty), codegen-tool-reinstall.1b fails (gen.sh does not
+# call the shared helper), and codegen-tool-reinstall.7 fails (no sourceable needs_install).
 #
-# Usage: bash hack/acceptance/B389.sh
+# Usage: bash hack/acceptance/codegen-tool-reinstall.sh
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -68,11 +68,11 @@ die() {
 }
 
 for f in "$GEN" "$BUFENV" "$CI"; do
-	[ -f "$f" ] || die "b389.0 $f does not exist"
+	[ -f "$f" ] || die "codegen-tool-reinstall.0 $f does not exist"
 done
-REAL_GO="$(command -v go)" || die "b389.0 no go on PATH (the wrapper passes through to it)"
+REAL_GO="$(command -v go)" || die "codegen-tool-reinstall.0 no go on PATH (the wrapper passes through to it)"
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/b389.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/codegen-tool-reinstall.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
 # ---- hermetic environment --------------------------------------------------
@@ -100,9 +100,9 @@ cd "$WORK"
 PATH="$BASE_PATH"
 # shellcheck source=/dev/null
 . "$BUFENV"
-[ "$GOBIN" = "$GOPATH/bin" ] || die "b389.0 buf-env GOBIN is $GOBIN, not the scratch $GOPATH/bin"
+[ "$GOBIN" = "$GOPATH/bin" ] || die "codegen-tool-reinstall.0 buf-env GOBIN is $GOBIN, not the scratch $GOPATH/bin"
 for v in BUF_VERSION PROTOC_GEN_GO_VERSION PROTOC_GEN_GO_GRPC_VERSION; do
-	[ -n "${!v:-}" ] || die "b389.0 buf-env.sh does not set $v"
+	[ -n "${!v:-}" ] || die "codegen-tool-reinstall.0 buf-env.sh does not set $v"
 done
 PIN_BUF="$BUF_VERSION"
 PIN_GO="$PROTOC_GEN_GO_VERSION"
@@ -167,24 +167,24 @@ rungen() {
 	INSTALLS="$(sort "$SENTINEL")"
 }
 
-# ==== b389.1 — one detection, two reactions ================================
+# ==== codegen-tool-reinstall.1 — one detection, two reactions ================================
 if grep -qE '^[[:space:]]*tool_version_matches\(\)' "$BUFENV"; then
-	ladder ok "b389.1a buf-env.sh defines tool_version_matches"
+	ladder ok "codegen-tool-reinstall.1a buf-env.sh defines tool_version_matches"
 else
-	ladder no "b389.1a buf-env.sh does not define tool_version_matches"
+	ladder no "codegen-tool-reinstall.1a buf-env.sh does not define tool_version_matches"
 fi
 if grep -q 'tool_version_matches' "$GEN"; then
-	ladder ok "b389.1b gen.sh calls the shared tool_version_matches"
+	ladder ok "codegen-tool-reinstall.1b gen.sh calls the shared tool_version_matches"
 else
-	ladder no "b389.1b gen.sh does not call tool_version_matches"
+	ladder no "codegen-tool-reinstall.1b gen.sh does not call tool_version_matches"
 fi
 if grep -q 'tool_version_matches buf' "$CI" && ! grep -qF '"v$(buf --version' "$CI"; then
-	ladder ok "b389.1c ci.sh calls tool_version_matches for buf and has no ad-hoc transform"
+	ladder ok "codegen-tool-reinstall.1c ci.sh calls tool_version_matches for buf and has no ad-hoc transform"
 else
-	ladder no "b389.1c ci.sh does not use the shared helper (or keeps its own buf --version transform)"
+	ladder no "codegen-tool-reinstall.1c ci.sh does not use the shared helper (or keeps its own buf --version transform)"
 fi
 
-# ==== b389.2 — the helper table =============================================
+# ==== codegen-tool-reinstall.2 — the helper table =============================================
 if declare -F tool_version_matches >/dev/null; then
 	H="$WORK/helper/bin"
 	mkfake "$H/pinned" buf pinned "$PIN_BUF"
@@ -196,70 +196,70 @@ if declare -F tool_version_matches >/dev/null; then
 		tool="$1" pin="$2"
 		PATH="$H/pinned:$BASE_PATH"
 		if [ "$(command -v "$tool")" != "$H/pinned/$tool" ]; then
-			ladder no "b389.2 $tool does not resolve to the fixture (resolved: $(command -v "$tool" || echo none))"
+			ladder no "codegen-tool-reinstall.2 $tool does not resolve to the fixture (resolved: $(command -v "$tool" || echo none))"
 			h_ok=0
 		fi
-		tool_version_matches "$tool" "$pin" || { ladder no "b389.2 pinned $tool ($pin) in its real shape did not match"; h_ok=0; }
+		tool_version_matches "$tool" "$pin" || { ladder no "codegen-tool-reinstall.2 pinned $tool ($pin) in its real shape did not match"; h_ok=0; }
 		for m in wrong garbled error empty; do
 			mkfake "$H/$m" "$tool" "$m" "$pin"
 			PATH="$H/$m:$BASE_PATH"
 			if tool_version_matches "$tool" "$pin"; then
-				ladder no "b389.2 $m $tool matched the pin $pin (must fail toward reinstall)"
+				ladder no "codegen-tool-reinstall.2 $m $tool matched the pin $pin (must fail toward reinstall)"
 				h_ok=0
 			fi
 		done
 		PATH="$BASE_PATH"
 		if tool_version_matches "$tool" "$pin"; then
-			ladder no "b389.2 absent $tool matched (a real toolchain leaked onto PATH?)"
+			ladder no "codegen-tool-reinstall.2 absent $tool matched (a real toolchain leaked onto PATH?)"
 			h_ok=0
 		fi
 	done
 	PATH="$BASE_PATH"
-	[ "$h_ok" = 1 ] && ladder ok "b389.2 helper: pinned matches in all three real shapes; wrong/garbled/error/empty/absent do not"
+	[ "$h_ok" = 1 ] && ladder ok "codegen-tool-reinstall.2 helper: pinned matches in all three real shapes; wrong/garbled/error/empty/absent do not"
 else
-	ladder no "b389.2 tool_version_matches is not defined after sourcing buf-env.sh"
+	ladder no "codegen-tool-reinstall.2 tool_version_matches is not defined after sourcing buf-env.sh"
 fi
 
 EXP_ALL="$(printf '%s\n' "$MOD_BUF@$PIN_BUF" "$MOD_GO@$PIN_GO" "$MOD_GRPC@$PIN_GRPC" | sort)"
 
-# ==== b389.3 — all pinned: untouched ========================================
+# ==== codegen-tool-reinstall.3 — all pinned: untouched ========================================
 d="$(scenario s3 pinned pinned pinned)"
 rungen "$d"
 if [ "$RC" = 0 ] && [ -z "$INSTALLS" ]; then
-	ladder ok "b389.3 all tools at their pins: gen.sh exit 0, nothing reinstalled"
+	ladder ok "codegen-tool-reinstall.3 all tools at their pins: gen.sh exit 0, nothing reinstalled"
 else
-	ladder no "b389.3 all pinned: exit $RC, installs: [${INSTALLS//$'\n'/, }]"
+	ladder no "codegen-tool-reinstall.3 all pinned: exit $RC, installs: [${INSTALLS//$'\n'/, }]"
 	sed 's/^/      /' "$d/out.log"
 fi
 
-# ==== b389.4 — all wrong: each reinstalled at its pin =======================
+# ==== codegen-tool-reinstall.4 — all wrong: each reinstalled at its pin =======================
 d="$(scenario s4 wrong wrong wrong)"
 rungen "$d"
 if [ "$RC" = 0 ] && [ "$INSTALLS" = "$EXP_ALL" ]; then
-	ladder ok "b389.4 all tools at a wrong version: each reinstalled at exactly its pin"
+	ladder ok "codegen-tool-reinstall.4 all tools at a wrong version: each reinstalled at exactly its pin"
 else
-	ladder no "b389.4 all wrong: exit $RC, installs: [${INSTALLS//$'\n'/, }], want [${EXP_ALL//$'\n'/, }]"
+	ladder no "codegen-tool-reinstall.4 all wrong: exit $RC, installs: [${INSTALLS//$'\n'/, }], want [${EXP_ALL//$'\n'/, }]"
 fi
 
-# ==== b389.5 — only buf wrong: only buf reinstalled =========================
+# ==== codegen-tool-reinstall.5 — only buf wrong: only buf reinstalled =========================
 d="$(scenario s5 wrong pinned pinned)"
 rungen "$d"
 if [ "$RC" = 0 ] && [ "$INSTALLS" = "$MOD_BUF@$PIN_BUF" ]; then
-	ladder ok "b389.5 only buf wrong: only buf reinstalled"
+	ladder ok "codegen-tool-reinstall.5 only buf wrong: only buf reinstalled"
 else
-	ladder no "b389.5 buf wrong: exit $RC, installs: [${INSTALLS//$'\n'/, }], want [$MOD_BUF@$PIN_BUF]"
+	ladder no "codegen-tool-reinstall.5 buf wrong: exit $RC, installs: [${INSTALLS//$'\n'/, }], want [$MOD_BUF@$PIN_BUF]"
 fi
 
-# ==== b389.6 — garbled / erroring / empty: fail toward reinstall ============
+# ==== codegen-tool-reinstall.6 — garbled / erroring / empty: fail toward reinstall ============
 d="$(scenario s6 garbled error empty)"
 rungen "$d"
 if [ "$RC" = 0 ] && [ "$INSTALLS" = "$EXP_ALL" ]; then
-	ladder ok "b389.6 garbled (buf), erroring (protoc-gen-go), empty (grpc) --version: all reinstalled"
+	ladder ok "codegen-tool-reinstall.6 garbled (buf), erroring (protoc-gen-go), empty (grpc) --version: all reinstalled"
 else
-	ladder no "b389.6 garbled/error/empty: exit $RC, installs: [${INSTALLS//$'\n'/, }], want [${EXP_ALL//$'\n'/, }]"
+	ladder no "codegen-tool-reinstall.6 garbled/error/empty: exit $RC, installs: [${INSTALLS//$'\n'/, }], want [${EXP_ALL//$'\n'/, }]"
 fi
 
-# ==== b389.7 — sourcing gen.sh runs nothing; needs_install is drivable ======
+# ==== codegen-tool-reinstall.7 — sourcing gen.sh runs nothing; needs_install is drivable ======
 d="$(scenario s7 wrong pinned pinned)"
 : >"$SENTINEL"
 : >"$BUFCALLS"
@@ -273,17 +273,17 @@ s7="$( (
 	needs_install protoc-gen-go "$PIN_GO" && echo "go-pinned:install" || echo "go-pinned:keep"
 ) 2>&1 || true)"
 if [ ! -s "$SENTINEL" ] && [ ! -s "$BUFCALLS" ] && [ "$s7" = "$(printf 'buf-wrong:install\ngo-pinned:keep')" ]; then
-	ladder ok "b389.7 sourcing gen.sh ran nothing; needs_install: wrong→install, pinned→keep"
+	ladder ok "codegen-tool-reinstall.7 sourcing gen.sh ran nothing; needs_install: wrong→install, pinned→keep"
 else
-	ladder no "b389.7 source gen.sh: installs=[$(tr '\n' ' ' <"$SENTINEL")] buf-calls=[$(tr '\n' ' ' <"$BUFCALLS")] needs_install=[${s7//$'\n'/, }]"
+	ladder no "codegen-tool-reinstall.7 source gen.sh: installs=[$(tr '\n' ' ' <"$SENTINEL")] buf-calls=[$(tr '\n' ' ' <"$BUFCALLS")] needs_install=[${s7//$'\n'/, }]"
 fi
 
-# ==== b389.8 — everything parses ============================================
+# ==== codegen-tool-reinstall.8 — everything parses ============================================
 p_ok=1
-for f in "$GEN" "$BUFENV" "$CI" "$HERE/B389.sh"; do
-	bash -n "$f" || { ladder no "b389.8 $f does not parse"; p_ok=0; }
+for f in "$GEN" "$BUFENV" "$CI" "$HERE/codegen-tool-reinstall.sh"; do
+	bash -n "$f" || { ladder no "codegen-tool-reinstall.8 $f does not parse"; p_ok=0; }
 done
-[ "$p_ok" = 1 ] && ladder ok "b389.8 gen.sh, buf-env.sh, ci.sh and this gate parse"
+[ "$p_ok" = 1 ] && ladder ok "codegen-tool-reinstall.8 gen.sh, buf-env.sh, ci.sh and this gate parse"
 
 echo
 echo "==> codegen toolchain: $PASS passed, $FAIL failed"
