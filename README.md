@@ -29,8 +29,8 @@ additive change before this module's own version is bumped in their `go.mod`.
 
 | Path | Contents |
 |---|---|
-| `runtime/v1` | The node runtime gRPC contract: `service Runtime` (pod lifecycle — create, delete, update, watch status, logs, exec, attach, port-forward, stats, restart) and `service Images` (list, filesystem info, inspect, remove, prune, pull, tag, untag, load, save), both served by the same runtime daemon. Also carries the `PodBox` message (the daemon's unit of execution), the OCI image manifest types, the `SandboxProfile` and `SignaturePolicy` inputs, and small Go-only additions beside the generated code: label/annotation constants and the `RuntimeClass` handler-to-backend mapping. |
-| `net/v1` | Plain Go types for pod networking: `ServiceVIP`/`ServicePort`/`Protocol`/`Endpoint` for the userspace Service proxy, `DNSConfig` for the in-pod DNS shim, and the `MeshPeer` custom resource (`net.k3sm.io/v1`) that carries a node's WireGuard public key, endpoint, and pod CIDR. Also carries the mesh-enrollment request/response structs exchanged during node join. Not a protobuf package — these are structs that round-trip as JSON through the API server's watch cache. |
+| `runtime/v1` | The node runtime gRPC contract: `service Runtime` (pod lifecycle: create, delete, update, watch status, logs, exec, attach, port-forward, stats, restart) and `service Images` (list, filesystem info, inspect, remove, prune, pull, tag, untag, load, save), both served by the same runtime daemon. Also carries the `PodBox` message (the daemon's unit of execution), the OCI image manifest types, the `SandboxProfile` and `SignaturePolicy` inputs, and small Go-only additions beside the generated code: label/annotation constants and the `RuntimeClass` handler-to-backend mapping. |
+| `net/v1` | Plain Go types for pod networking: `ServiceVIP`/`ServicePort`/`Protocol`/`Endpoint` for the userspace Service proxy, `DNSConfig` for the in-pod DNS shim, and the `MeshPeer` custom resource (`net.k3sm.io/v1`) that carries a node's WireGuard public key, endpoint, and pod CIDR. Also carries the mesh-enrollment request/response structs exchanged during node join. Not a protobuf package: these are structs that round-trip as JSON through the API server's watch cache. |
 | `storage/v1` | The local-path storage provisioner contract: the `StorageClass` parameters, the per-claim data directory derivation, and the node-topology key used to pin a local `PersistentVolume` to the node that holds its data. Plain Go, complementing the upstream `storage.k8s.io` and `core/v1` types rather than replacing them. |
 | `guest/v1` | The contract for a pod that runs inside a Linux micro-VM: the `GuestAgent` gRPC service the in-guest agent serves over vsock, the `GuestSpec` boot descriptor, and the `VMHostSpec` the host-side VM process reads to build the machine. |
 | `shim/v1` | The internal contract between the runtime daemon and the resident per-container shim that owns a container's stdio, log file, and exit status: the `ContainerShim` gRPC service. Both ends come from the same runtime build, so it changes in lockstep and is not covered by the additive-only promise; `api_version` makes a mismatch legible. |
@@ -84,7 +84,7 @@ and moves the lock deliberately; `hack/gen.sh --check-lock` (offline) fails when
 ### The wire-stability check
 
 `hack/ci.sh` also runs `buf breaking --against buf/baseline.binpb`: it fails the build if a
-change would break wire or JSON compatibility with everything already committed — a renumbered
+change would break wire or JSON compatibility with everything already committed: a renumbered
 field, a retyped field, a deleted field, a reused reserved number. After a deliberate, reviewed
 change to the wire surface, the baseline is regenerated with `buf build -o buf/baseline.binpb` and
 committed alongside the proto change, so it always reflects the last agreed-on shape rather than
@@ -95,7 +95,7 @@ comparing a change against itself.
 Every proto file in this module states the same rule in its header comment: field numbers are
 stable and the surface is additive-only. A field is never renumbered or repurposed, and a
 reserved number or name is never reused. New fields take the next free number, or are carved out
-of a range the message has explicitly set aside with a `reserved` statement — for example
+of a range the message has explicitly set aside with a `reserved` statement: for example
 `PodBox` reserves `105` to `199` for fields not yet defined (`100` to `104` are allocated), and each
 carve narrows that range rather than removing it. `buf breaking` enforces this mechanically on
 every change.
@@ -103,13 +103,13 @@ every change.
 The Go-only packages (`net/v1`, `storage/v1`) follow the same additive-only discipline by
 convention: existing exported fields, functions, and constants are stable, and new fields are
 optional additions. The alpha custom resources (`mlx/v1alpha1`, `updates/v1alpha1`,
-`budget/v1alpha1` and `net/v1alpha1`, which holds `Interconnect`) may change incompatibly between
+`budget/v1alpha1`, `keystore/v1alpha1`, which holds `KeyDelivery`, and `net/v1alpha1`, which holds `Interconnect`) may change incompatibly between
 releases; each package comment says so. Their group names and label and annotation keys stay
 stable node- and scheduler-facing identifiers even while the field shapes are not.
 
 Custom resources are served and stored at a single version today: `v1` for `MeshPeer`,
 `HelmChart` and `HelmChartConfig`; `v1alpha1` for `MLXModel`, `Interconnect`, `Update`,
-`UpdatePolicy`, `NodeBudget` and `NodeBudgetPolicy`. Within a served version, payload evolution rides an explicit
+`UpdatePolicy`, `NodeBudget`, `NodeBudgetPolicy` and `KeyDelivery`. Within a served version, payload evolution rides an explicit
 schema version field on the object's spec rather than a new API version.
 
 ## Contributing
@@ -121,4 +121,4 @@ and the Developer Certificate of Origin sign-off required on every commit (see
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE).
+Apache License 2.0; see [LICENSE](LICENSE).
