@@ -47,9 +47,9 @@ type Kind string
 
 // The credential kinds.
 const (
-	// KindEd25519 is an ed25519 signing key (Phase A).
+	// KindEd25519 is an ed25519 signing key.
 	KindEd25519 Kind = "ed25519"
-	// KindOpaque is raw bytes that never expire (Phase A).
+	// KindOpaque is raw bytes that never expire.
 	KindOpaque Kind = "opaque"
 	// KindToken is a bearer token that always carries an expiry.
 	KindToken Kind = "token"

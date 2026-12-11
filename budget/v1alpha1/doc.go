@@ -172,7 +172,8 @@ limitations under the License.
 // Minor 1 appends four capacity fields after the counters: the CPU
 // performance and efficiency core counts (hw.perflevel0 and
 // hw.perflevel1 on macOS, absent where the host has no split), and the GPU
-// presence and the count of the mlx.k3sm.io/gpu extended resource. A
+// presence and the count of the extended GPU resource (mlx.k3sm.io/gpu, also
+// advertised as k3sm.io/gpu). A
 // minor-0 reader reads its known prefix and ignores them. gpuPresent is an
 // i64 that holds 0, 1 or PageAbsent, marked "bool" in the descriptor.
 //

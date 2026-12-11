@@ -40,9 +40,8 @@ limitations under the License.
 // from the merged keystore design, docs/design/keystore.md in the k3sm
 // repository, section "User scope", subsection "KeyDelivery" (its
 // "Shape" list and reason table), which binds over the milestone plan. The
-// CredentialValid condition and ProjectionInvalid come from the plan's
-// typed-credentials amendment (TR3, TR4), which the design has not yet
-// absorbed.
+// CredentialValid condition and ProjectionInvalid come from the typed
+// credentials added to that design afterwards.
 //
 // The status subresource is on. Status.Conditions (Authorized, Ready,
 // SecretRetained, and CredentialValid for kinds with an expiry; one per type,

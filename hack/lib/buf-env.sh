@@ -29,7 +29,7 @@ export PATH
 # tool_version_matches <cmd> <pinned> — succeeds iff `<cmd> --version` exits 0 and
 # the LAST whitespace-separated field of its stdout equals <pinned>, with a leading
 # `v` stripped from both sides. That one normalization covers the three real
-# shapes: `protoc-gen-go v1.36.12`, `protoc-gen-go-grpc 1.6.2`, buf's bare `1.74.0`.
+# shapes: `protoc-gen-go v1.36.12`, `protoc-gen-go-grpc 1.6.2`, buf's bare `1.75.0`.
 # An absent command, a non-zero exit, or empty output is "no match" — the verdict
 # fails toward reinstall (gen.sh) or a WARN (ci.sh), never toward silent trust.
 # It is a version-STRING check, not a binary-identity or integrity check: a binary
