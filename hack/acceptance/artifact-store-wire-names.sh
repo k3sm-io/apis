@@ -32,7 +32,7 @@
 # RED BEFORE THE WORK: none of the named tests exist, artifact/v1 and its
 # seed corpus do not exist, so the gate fails at the first missing file.
 #
-# Usage: hack/acceptance/B1385.sh --check
+# Usage: hack/acceptance/artifact-store-wire-names.sh --check
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
@@ -45,14 +45,14 @@ export CGO_ENABLED=0
 for f in artifact/v1/path.go artifact/v1/allowset.go artifact/v1/annotation.go \
 	mlx/v1alpha1/artifactref.go runtime/v1/artifact_wire_test.go \
 	config/crd/mlxmodel_artifact_test.go; do
-	[ -e "$f" ] || { echo "B1385: FAIL: $f is missing"; exit 1; }
+	[ -e "$f" ] || { echo "artifact-store-wire-names: FAIL: $f is missing"; exit 1; }
 done
 # check_seeds <fuzz target> <minimum> requires the committed seed corpus.
 check_seeds() {
 	local seeds="artifact/v1/testdata/fuzz/$1" n
-	[ -d "$seeds" ] || { echo "B1385: FAIL: $seeds is missing"; exit 1; }
+	[ -d "$seeds" ] || { echo "artifact-store-wire-names: FAIL: $seeds is missing"; exit 1; }
 	n="$(find "$seeds" -type f | wc -l | tr -d ' ')"
-	[ "$n" -ge "$2" ] || { echo "B1385: FAIL: only $n committed $1 seeds, want at least $2"; exit 1; }
+	[ "$n" -ge "$2" ] || { echo "artifact-store-wire-names: FAIL: only $n committed $1 seeds, want at least $2"; exit 1; }
 }
 check_seeds FuzzValidatePath 29
 check_seeds FuzzValidatePathSet 4
@@ -64,10 +64,10 @@ run() {
 	local re out t
 	re="^($(IFS='|'; echo "$*"))\$"
 	out="$(go test -count=1 -v -run "$re" "$pkg" 2>&1)" || {
-		printf '%s\n' "$out"; echo "B1385: FAIL: $pkg"; exit 1; }
+		printf '%s\n' "$out"; echo "artifact-store-wire-names: FAIL: $pkg"; exit 1; }
 	printf '%s\n' "$out" | grep -E '^(--- |ok)'
 	for t in "$@"; do
-		grep -q -- "--- PASS: $t " <<<"$out" || { echo "B1385: FAIL: $t did not run"; exit 1; }
+		grep -q -- "--- PASS: $t " <<<"$out" || { echo "artifact-store-wire-names: FAIL: $t did not run"; exit 1; }
 	done
 }
 
@@ -82,9 +82,9 @@ run ./artifact/v1/ TestMediaTypeConstants TestArtifactType TestImageVolumeAllowS
 # shellcheck source=/dev/null
 . "$ROOT/hack/lib/buf-env.sh"
 if tool_version_matches buf "$BUF_VERSION"; then
-	buf breaking --against buf/baseline.binpb || { echo "B1385: FAIL: buf breaking"; exit 1; }
+	buf breaking --against buf/baseline.binpb || { echo "artifact-store-wire-names: FAIL: buf breaking"; exit 1; }
 	echo "ok  buf breaking"
 else
 	echo "SKIP buf breaking (pinned buf $BUF_VERSION not installed; run hack/gen.sh)"
 fi
-echo "B1385: PASS"
+echo "artifact-store-wire-names: PASS"

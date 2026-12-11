@@ -28,7 +28,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// TestImagesServiceSurface is B130a's named gate.
+// TestImagesServiceSurface is the Images service surface's named gate.
 //
 // The image verbs (list / measure / remove / prune / ingest) are a different
 // caller's surface from the pod verbs, so they land as a separate service in
