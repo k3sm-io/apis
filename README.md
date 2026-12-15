@@ -1,6 +1,6 @@
-<!-- markframe:start -->
+<!-- readme-header:start -->
 <p align="center">
-  <img src="./brand/readme/hero.svg" width="100%" alt="k3sm apis -- Shared contracts first. Zero cyclic deps."/>
+  <img src="./brand/readme/hero.svg" width="100%" alt="k3sm apis: Shared contracts first. Zero cyclic deps."/>
 </p>
 
 <p align="center">
@@ -16,7 +16,7 @@
 </p>
 
 ---
-<!-- markframe:end -->
+<!-- readme-header:end -->
 
 # apis
 

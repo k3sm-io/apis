@@ -44,7 +44,7 @@
         "accent": "cyan"
       },
       {
-        "label": "9 Custom Resources",
+        "label": "10 Custom Resources",
         "accent": "blue"
       },
       {
@@ -102,8 +102,8 @@
       "accent": "cyan",
       "url": "#whats-here",
       "lines": [
-        "Defines MLXModel, MeshPeer, Interconnect, HelmChart,",
-        "UpdatePolicy, and NodeBudgetPolicy schemas."
+        "Defines MeshPeer, Interconnect, MLXModel, HelmChart,",
+        "Update, NodeBudget and KeyDelivery schemas."
       ],
       "footer": "k3sm.io/apis  \u00b7  Go module"
     },
