@@ -19,9 +19,11 @@
 // SIDE CHANNELS BEYOND THE MESSAGES: the contract relies on three lockstep
 // details owned by the runtime build, listed so a reader knows they exist; they
 // are not part of the messages. A second unix socket in the same shim directory
-// carries file descriptors by SCM_RIGHTS: a tty Exec's pty slave and a rotated
-// log file for ReopenLog. Each descriptor is matched to its call by a token in
-// gRPC metadata (k3sm-pty-token on Exec, k3sm-log-token on ReopenLog). An Exec
+// carries file descriptors by SCM_RIGHTS: a tty Exec's pty slave, a rotated log
+// file for ReopenLog, and both ends of an OpenTerminal's pty. Each descriptor is
+// matched to its call by a token in gRPC metadata (k3sm-pty-token on Exec and
+// OpenTerminal, k3sm-pty-master-token on OpenTerminal, k3sm-log-token on
+// ReopenLog). An Exec
 // stream reports its session's pid and start time in response-header metadata
 // (k3sm-session-pid, k3sm-session-start), so the caller can end that session
 // when the stream ends.
@@ -34,6 +36,7 @@ syntax = "proto3";
 
 package k3sm.shim.v1;
 
+import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 // runtime/v1 is imported so Exec and Follow can NAME the existing
 // k3sm.runtime.v1 stream messages rather than declare parallel copies of them —
@@ -78,6 +81,25 @@ service ContainerShim {
   // ReopenLog closes and reopens the container's log file at its configured
   // path, so a rotation by the daemon takes effect without losing output.
   rpc ReopenLog(ReopenLogRequest) returns (ReopenLogResponse);
+
+  // OpenTerminal starts a command on a pty in the container's context and keeps
+  // it: the session belongs to the shim, not to a stream, so it runs on with no
+  // viewer attached and across a restart of the daemon. The daemon opens the pty
+  // and hands both ends over (see SIDE CHANNELS). ALREADY_EXISTS when the shim
+  // holds a session of that name, ended ones included until they expire.
+  rpc OpenTerminal(OpenTerminalRequest) returns (OpenTerminalResponse);
+
+  // AttachTerminal joins one viewer to a session. The first request frame MUST be
+  // start and the first response frame is attached; buffered output from the
+  // chosen offset follows, then live output, and exit is the last frame. Ending
+  // the stream detaches the viewer and leaves the session running. Any number of
+  // viewers attach at once; one that falls behind loses output and is told how
+  // much (gap), and never slows the session or another viewer.
+  rpc AttachTerminal(stream AttachTerminalRequest) returns (stream AttachTerminalResponse);
+
+  // EndTerminal ends a session (hangup, then kill) and forgets it, its exit
+  // status included. NOT_FOUND when the shim holds none of that name.
+  rpc EndTerminal(EndTerminalRequest) returns (EndTerminalResponse);
 }
 
 // ExitStatus is the child's persisted exit status.
@@ -136,6 +158,11 @@ message StatusResponse {
   // the shim started (a slow log writer or follower never blocks the child).
   uint64 dropped_bytes = 8;
 
+  // terminals lists the terminal sessions the shim holds, running and ended,
+  // ordered by name. It is the only record of them: a restarted daemon learns
+  // its sessions here.
+  repeated TerminalStatus terminals = 9;
+
   reserved 100 to 149;
 }
 
@@ -180,5 +207,305 @@ message ReopenLogRequest {
 
 // ReopenLogResponse is empty: success is the absence of an error.
 message ReopenLogResponse {
+  reserved 100 to 149;
+}
+
+// TerminalStatus describes one terminal session.
+message TerminalStatus {
+  // name is the session's name, unique within the shim.
+  string name = 1;
+
+  // uid identifies this instance of the name. An offset is only meaningful
+  // together with the uid it was read under.
+  string uid = 2;
+
+  // pid is the session leader's pid, and its process group's id.
+  int32 pid = 3;
+
+  // start_unix_nano is the leader's start time, in Unix nanoseconds; with pid it
+  // identifies the leader across pid reuse.
+  int64 start_unix_nano = 4;
+
+  // created_at is when the session was opened.
+  google.protobuf.Timestamp created_at = 5;
+
+  // command is the command the session was opened with.
+  repeated string command = 6;
+
+  // size is the terminal's current size.
+  k3sm.runtime.v1.TerminalSize size = 7;
+
+  // scrollback_bytes is the most output the session keeps.
+  uint64 scrollback_bytes = 8;
+
+  // first_offset is the offset of the oldest output byte still kept. Offsets
+  // count output bytes from 0, so it is also the number of bytes dropped.
+  uint64 first_offset = 9;
+
+  // next_offset is the offset the next output byte will have, the number of
+  // bytes the session has written.
+  uint64 next_offset = 10;
+
+  // writer is the attachment that holds the writer seat; unset when it is free.
+  TerminalWriter writer = 11;
+
+  // viewers is the number of attachments, the writer included.
+  uint32 viewers = 12;
+
+  // idle_ttl is as in OpenTerminalRequest.
+  google.protobuf.Duration idle_ttl = 13;
+
+  // presence_required is as in OpenTerminalRequest.
+  bool presence_required = 14;
+
+  // exit is set iff the command has exited.
+  ExitStatus exit = 15;
+
+  reserved 100 to 149;
+}
+
+// OpenTerminalRequest starts a terminal session.
+message OpenTerminalRequest {
+  // container is an assertion: the shim rejects a name that is not its
+  // container.
+  string container = 1;
+
+  // name names the session, unique within the shim.
+  string name = 2;
+
+  // command is the program and its arguments. It runs with the container's
+  // environment and working directory, as an Exec does.
+  repeated string command = 3;
+
+  // size is the terminal's first size; unset or zero means 80 by 24.
+  k3sm.runtime.v1.TerminalSize size = 4;
+
+  // scrollback_bytes bounds the output kept for a later attach; 0 means the
+  // shim's default. Past it the oldest bytes are dropped and counted.
+  uint64 scrollback_bytes = 5;
+
+  // idle_ttl ends the session once no viewer has been attached for this long;
+  // unset or zero means never.
+  google.protobuf.Duration idle_ttl = 6;
+
+  // exit_ttl is how long an ended session, its last output and its exit status
+  // are kept; unset or zero means the shim's default.
+  google.protobuf.Duration exit_ttl = 7;
+
+  // presence_required records that input needs a proof of user presence. The
+  // shim stores and reports it; the caller of AttachTerminal enforces it.
+  bool presence_required = 8;
+
+  reserved 100 to 149;
+}
+
+// OpenTerminalResponse reports the started session.
+message OpenTerminalResponse {
+  TerminalStatus status = 1;
+
+  reserved 100 to 149;
+}
+
+// AttachTerminalRequest is one frame from a viewer.
+message AttachTerminalRequest {
+  oneof frame {
+    // start is the first frame, and only the first.
+    AttachTerminalStart start = 1;
+    // input types into the terminal. Writer only.
+    TerminalInput input = 2;
+    // resize reports the viewer's size. The writer's sets the terminal's; any
+    // other viewer's is remembered and applies when it takes the seat.
+    k3sm.runtime.v1.TerminalSize resize = 3;
+    // take_writer takes the writer seat, from its holder if there is one.
+    TakeTerminalWriter take_writer = 4;
+    // release_writer gives the writer seat up. No effect on another's seat.
+    ReleaseTerminalWriter release_writer = 5;
+  }
+
+  reserved 100 to 149;
+}
+
+// AttachTerminalStart names the session and the viewer.
+message AttachTerminalStart {
+  // container is an assertion: the shim rejects a name that is not its
+  // container.
+  string container = 1;
+
+  // name names the session.
+  string name = 2;
+
+  // uid, when set, asserts the instance of the session: FAILED_PRECONDITION on
+  // another. Required with resume_offset.
+  string uid = 3;
+
+  // attachment_id names the viewer, chosen by the client and kept across a
+  // reconnect, so input sent again is recognised. A second live attachment under
+  // one id replaces the first.
+  string attachment_id = 4;
+
+  // subject is who the viewer is, as the caller authenticated them. It is shown
+  // to the other viewers with the writer seat.
+  string subject = 5;
+
+  // allow_input is true when the caller has authorized the viewer to type.
+  // Without it the viewer can neither take the seat nor send input.
+  bool allow_input = 6;
+
+  // take_writer takes the writer seat on attach.
+  bool take_writer = 7;
+
+  // size is the viewer's size.
+  k3sm.runtime.v1.TerminalSize size = 8;
+
+  // resume_offset is the offset of the first byte the viewer has not seen. Unset
+  // replays everything kept. Output from there on that is no longer kept is
+  // reported as a gap; an offset past next_offset is OUT_OF_RANGE.
+  optional uint64 resume_offset = 9;
+
+  reserved 100 to 149;
+}
+
+// TerminalInput is numbered input.
+message TerminalInput {
+  // sequence numbers the frames of one attachment_id, from 1, increasing. A
+  // number at or below the last one handled is acknowledged and not typed again.
+  uint64 sequence = 1;
+
+  // age_millis is how long ago the input was typed, by the client's own clock.
+  // Input that is 5 seconds old before it reaches the terminal is discarded and
+  // refused, never typed late.
+  uint32 age_millis = 2;
+
+  bytes data = 3;
+
+  reserved 100 to 149;
+}
+
+// TakeTerminalWriter is empty.
+message TakeTerminalWriter {
+  reserved 100 to 149;
+}
+
+// ReleaseTerminalWriter is empty.
+message ReleaseTerminalWriter {
+  reserved 100 to 149;
+}
+
+// AttachTerminalResponse is one frame to a viewer.
+message AttachTerminalResponse {
+  oneof frame {
+    // attached is the first frame.
+    TerminalAttached attached = 1;
+    TerminalOutput output = 2;
+    // gap reports output this viewer will not get. Output continues at gap.to.
+    TerminalGap gap = 3;
+    // writer reports the seat's new holder, to every viewer, on every change.
+    TerminalWriter writer = 4;
+    TerminalInputAck input_ack = 5;
+    TerminalInputRefused input_refused = 6;
+    // resized reports the terminal's new size, to every viewer.
+    k3sm.runtime.v1.TerminalSize resized = 7;
+    // exit is the command's exit, after all of its output, and the last frame.
+    ExitStatus exit = 8;
+  }
+
+  reserved 100 to 149;
+}
+
+// TerminalAttached answers start.
+message TerminalAttached {
+  // status is the session as of the attach.
+  TerminalStatus status = 1;
+
+  // offset is where this viewer's output begins; a gap frame follows when the
+  // viewer asked for an earlier one.
+  uint64 offset = 2;
+
+  // last_input_sequence is the last input handled for this attachment_id; a
+  // reconnecting client sends only later ones again.
+  uint64 last_input_sequence = 3;
+
+  reserved 100 to 149;
+}
+
+// TerminalOutput is output bytes.
+message TerminalOutput {
+  // offset is the offset of data's first byte.
+  uint64 offset = 1;
+  bytes data = 2;
+
+  reserved 100 to 149;
+}
+
+// TerminalGap is the range [from, to) of output offsets a viewer missed.
+message TerminalGap {
+  uint64 from = 1;
+  uint64 to = 2;
+
+  reserved 100 to 149;
+}
+
+// TerminalWriter is the holder of the writer seat; both fields empty mean the
+// seat is free.
+message TerminalWriter {
+  string attachment_id = 1;
+  string subject = 2;
+
+  reserved 100 to 149;
+}
+
+// TerminalInputAck acknowledges every input frame up to sequence.
+message TerminalInputAck {
+  uint64 sequence = 1;
+
+  reserved 100 to 149;
+}
+
+// TerminalInputRefused reports an input frame, or a take_writer (sequence 0),
+// that had no effect.
+message TerminalInputRefused {
+  uint64 sequence = 1;
+  TerminalRefusal reason = 2;
+
+  // written is how many of the frame's bytes reached the terminal before it was
+  // discarded; not 0 only for TERMINAL_REFUSAL_STALE.
+  uint32 written = 3;
+
+  reserved 100 to 149;
+}
+
+// TerminalRefusal is why input was refused.
+enum TerminalRefusal {
+  TERMINAL_REFUSAL_UNSPECIFIED = 0;
+  // TERMINAL_REFUSAL_WRITER_HELD: the viewer does not hold the writer seat.
+  TERMINAL_REFUSAL_WRITER_HELD = 1;
+  // TERMINAL_REFUSAL_NOT_PERMITTED: the viewer attached without allow_input.
+  TERMINAL_REFUSAL_NOT_PERMITTED = 2;
+  // TERMINAL_REFUSAL_STALE: the input grew too old before it could be typed.
+  TERMINAL_REFUSAL_STALE = 3;
+  // TERMINAL_REFUSAL_ENDED: the command has exited.
+  TERMINAL_REFUSAL_ENDED = 4;
+}
+
+// EndTerminalRequest ends a session.
+message EndTerminalRequest {
+  // container is an assertion: the shim rejects a name that is not its
+  // container.
+  string container = 1;
+
+  // name names the session.
+  string name = 2;
+
+  // uid, when set, asserts the instance of the session: FAILED_PRECONDITION on
+  // another.
+  string uid = 3;
+
+  reserved 100 to 149;
+}
+
+// EndTerminalResponse reports the session as it ended.
+message EndTerminalResponse {
+  TerminalStatus status = 1;
+
   reserved 100 to 149;
 }

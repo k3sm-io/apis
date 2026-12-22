@@ -39,12 +39,23 @@ limitations under the License.
 // The contract relies on three lockstep details owned by the runtime build.
 // They are listed here so a reader knows they exist; they are not part of the
 // messages. A second unix socket in the same shim directory carries file
-// descriptors by SCM_RIGHTS: a tty Exec's pty slave and a rotated log file for
-// ReopenLog. Each descriptor is matched to its call by a token in gRPC
-// metadata (k3sm-pty-token on Exec, k3sm-log-token on ReopenLog). An Exec
+// descriptors by SCM_RIGHTS: a tty Exec's pty slave, a rotated log file for
+// ReopenLog, and both ends of an OpenTerminal's pty. Each descriptor is matched
+// to its call by a token in gRPC metadata (k3sm-pty-token on Exec and
+// OpenTerminal, k3sm-pty-master-token on OpenTerminal, k3sm-log-token on
+// ReopenLog). An Exec
 // stream reports its session's pid and start time in response-header metadata
 // (k3sm-session-pid, k3sm-session-start), so the caller can end that session
 // when the stream ends.
+//
+// # Terminal sessions
+//
+// OpenTerminal starts a command on a pty and leaves it in the shim, where it
+// outlives every viewer, every stream and the daemon. AttachTerminal joins a
+// viewer: output carries byte offsets, so a viewer that reconnects resumes where
+// it stopped, and input is numbered, so it is typed once. A session ends with its
+// command, its container, its idle limit or EndTerminal. The public form of the
+// same session is k3sm.io/apis/terminal/v1alpha1.
 //
 // # Message reuse
 //
