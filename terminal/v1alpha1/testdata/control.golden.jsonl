@@ -1,0 +1,11 @@
+{"type":"cursor","sessionUID":"u-1","offset":4096,"sequence":7}
+{"type":"gap","offset":4096,"nextOffset":8192}
+{"type":"writer","writer":{"attachmentID":"a-1","subject":"jane","label":"laptop"}}
+{"type":"writer"}
+{"type":"viewers","viewers":[{"attachmentID":"a-1","subject":"jane"},{"attachmentID":"a-2"}]}
+{"type":"takeWriter"}
+{"type":"releaseWriter"}
+{"type":"size","size":{"Width":120,"Height":40}}
+{"type":"ack","sequence":8}
+{"type":"refused","sequence":9,"reason":"WriterHeld"}
+{"type":"refused","sequence":10,"reason":"InputTooOld"}

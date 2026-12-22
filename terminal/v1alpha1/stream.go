@@ -153,6 +153,9 @@ const (
 	// ControlWriter, server to client: Writer holds the seat; unset, it is free.
 	// Sent on attach and to every viewer on every change.
 	ControlWriter ControlType = "writer"
+	// ControlViewers, server to client: Viewers is everyone attached, the reader
+	// included. Sent on attach and to every viewer on every change.
+	ControlViewers ControlType = "viewers"
 	// ControlTakeWriter, client to server, takes the seat, from its holder if
 	// there is one.
 	ControlTakeWriter ControlType = "takeWriter"
@@ -177,14 +180,15 @@ const ReasonInputTooOld = "InputTooOld"
 
 // Control is the payload of ChannelControl. Type says which fields are set.
 type Control struct {
-	Type       ControlType     `json:"type"`
-	SessionUID string          `json:"sessionUID,omitempty"`
-	Offset     uint64          `json:"offset,omitempty"`
-	NextOffset uint64          `json:"nextOffset,omitempty"`
-	Sequence   uint64          `json:"sequence,omitempty"`
-	Writer     *TerminalWriter `json:"writer,omitempty"`
-	Size       *Size           `json:"size,omitempty"`
-	Reason     string          `json:"reason,omitempty"`
+	Type       ControlType      `json:"type"`
+	SessionUID string           `json:"sessionUID,omitempty"`
+	Offset     uint64           `json:"offset,omitempty"`
+	NextOffset uint64           `json:"nextOffset,omitempty"`
+	Sequence   uint64           `json:"sequence,omitempty"`
+	Writer     *TerminalViewer  `json:"writer,omitempty"`
+	Viewers    []TerminalViewer `json:"viewers,omitempty"`
+	Size       *Size            `json:"size,omitempty"`
+	Reason     string           `json:"reason,omitempty"`
 }
 
 // ParseControl decodes a ChannelControl payload. Unknown fields are ignored and

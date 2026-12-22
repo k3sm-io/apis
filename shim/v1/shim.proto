@@ -247,7 +247,7 @@ message TerminalStatus {
   uint64 next_offset = 10;
 
   // writer is the attachment that holds the writer seat; unset when it is free.
-  TerminalWriter writer = 11;
+  TerminalViewer writer = 11;
 
   // viewers is the number of attachments, the writer included.
   uint32 viewers = 12;
@@ -351,8 +351,9 @@ message AttachTerminalStart {
   // Without it the viewer can neither take the seat nor send input.
   bool allow_input = 6;
 
-  // take_writer takes the writer seat on attach.
-  bool take_writer = 7;
+  // claim is what the viewer does about the writer seat on attach. Anything but
+  // the zero value needs allow_input.
+  TerminalWriterClaim claim = 7;
 
   // size is the viewer's size.
   k3sm.runtime.v1.TerminalSize size = 8;
@@ -362,13 +363,30 @@ message AttachTerminalStart {
   // reported as a gap; an offset past next_offset is OUT_OF_RANGE.
   optional uint64 resume_offset = 9;
 
+  // label is a name for the viewer, chosen by the client and not verified, such
+  // as the window or the device. It is shown beside subject.
+  string label = 10;
+
   reserved 100 to 149;
+}
+
+// TerminalWriterClaim is what an attaching viewer does about the writer seat.
+enum TerminalWriterClaim {
+  // TERMINAL_WRITER_CLAIM_UNSPECIFIED: leave it. A viewer that replaces its own
+  // earlier stream keeps the seat that stream held.
+  TERMINAL_WRITER_CLAIM_UNSPECIFIED = 0;
+  // TERMINAL_WRITER_CLAIM_IF_FREE: take it when nobody holds it.
+  TERMINAL_WRITER_CLAIM_IF_FREE = 1;
+  // TERMINAL_WRITER_CLAIM_TAKE: take it, from its holder if there is one.
+  TERMINAL_WRITER_CLAIM_TAKE = 2;
 }
 
 // TerminalInput is numbered input.
 message TerminalInput {
   // sequence numbers the frames of one attachment_id, from 1, increasing. A
   // number at or below the last one handled is acknowledged and not typed again.
+  // Input that arrives faster than the terminal takes it is refused as stale
+  // once the shim holds as much as it will queue.
   uint64 sequence = 1;
 
   // age_millis is how long ago the input was typed, by the client's own clock.
@@ -400,13 +418,17 @@ message AttachTerminalResponse {
     // gap reports output this viewer will not get. Output continues at gap.to.
     TerminalGap gap = 3;
     // writer reports the seat's new holder, to every viewer, on every change.
-    TerminalWriter writer = 4;
+    // Every field empty means the seat is free.
+    TerminalViewer writer = 4;
     TerminalInputAck input_ack = 5;
     TerminalInputRefused input_refused = 6;
     // resized reports the terminal's new size, to every viewer.
     k3sm.runtime.v1.TerminalSize resized = 7;
     // exit is the command's exit, after all of its output, and the last frame.
     ExitStatus exit = 8;
+    // viewers lists everyone attached, this viewer included: once after
+    // attached, then to every viewer on every change.
+    TerminalViewers viewers = 9;
   }
 
   reserved 100 to 149;
@@ -445,11 +467,18 @@ message TerminalGap {
   reserved 100 to 149;
 }
 
-// TerminalWriter is the holder of the writer seat; both fields empty mean the
-// seat is free.
-message TerminalWriter {
+// TerminalViewer names one attachment (see AttachTerminalStart).
+message TerminalViewer {
   string attachment_id = 1;
   string subject = 2;
+  string label = 3;
+
+  reserved 100 to 149;
+}
+
+// TerminalViewers is the attachments of a session, in the order they joined.
+message TerminalViewers {
+  repeated TerminalViewer viewers = 1;
 
   reserved 100 to 149;
 }
@@ -467,8 +496,8 @@ message TerminalInputRefused {
   uint64 sequence = 1;
   TerminalRefusal reason = 2;
 
-  // written is how many of the frame's bytes reached the terminal before it was
-  // discarded; not 0 only for TERMINAL_REFUSAL_STALE.
+  // written is how many of the frame's bytes reached the terminal before the
+  // rest was discarded.
   uint32 written = 3;
 
   reserved 100 to 149;

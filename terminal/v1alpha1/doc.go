@@ -26,6 +26,10 @@ limitations under the License.
 // session does. A session ends with its command, its container or its idle limit,
 // and its last output and exit code stay readable for a while after that.
 //
+// A session is addressed by namespace and name in the cluster whose API serves
+// it, and its pod and node by name. Nothing here carries an IP address: one
+// address can mean different machines on different networks.
+//
 // It differs from `kubectl exec` and `kubectl attach` in what outlives what: an
 // exec ends with its connection, while a session runs on with no viewer attached.
 // Any number of viewers watch at once, and a viewer that attaches gets the recent

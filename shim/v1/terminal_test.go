@@ -38,7 +38,7 @@ func sampleTerminalStatus() *TerminalStatus {
 		Name: "shell", Uid: "u-1", Pid: 42, StartUnixNano: 7,
 		CreatedAt: timestamppb.New(time.Unix(1000, 0)), Command: []string{"/bin/sh", "-l"},
 		Size: &runtimev1.TerminalSize{Width: 120, Height: 40}, ScrollbackBytes: 1 << 20,
-		FirstOffset: 100, NextOffset: 5000, Writer: &TerminalWriter{AttachmentId: "a-1", Subject: "jane"},
+		FirstOffset: 100, NextOffset: 5000, Writer: &TerminalViewer{AttachmentId: "a-1", Subject: "jane", Label: "laptop"},
 		Viewers: 2, IdleTtl: durationpb.New(time.Hour), PresenceRequired: true,
 		Exit: &ExitStatus{ExitCode: 130, Signal: 2, FinishedAt: timestamppb.New(time.Unix(2000, 0))},
 	}
@@ -60,7 +60,7 @@ func terminalFrames() []proto.Message {
 		&StatusResponse{ApiVersion: APIVersion, Terminals: []*TerminalStatus{sampleTerminalStatus()}},
 		req(&AttachTerminalRequest_Start{Start: &AttachTerminalStart{
 			Container: "app", Name: "shell", Uid: "u-1", AttachmentId: "a-1", Subject: "jane",
-			AllowInput: true, TakeWriter: true, Size: size, ResumeOffset: proto.Uint64(0),
+			AllowInput: true, Claim: TerminalWriterClaim_TERMINAL_WRITER_CLAIM_IF_FREE, Label: "laptop", Size: size, ResumeOffset: proto.Uint64(0),
 		}}),
 		req(&AttachTerminalRequest_Input{Input: &TerminalInput{Sequence: 9, AgeMillis: 20, Data: []byte("ls\r")}}),
 		req(&AttachTerminalRequest_Resize{Resize: size}),
@@ -69,11 +69,12 @@ func terminalFrames() []proto.Message {
 		resp(&AttachTerminalResponse_Attached{Attached: &TerminalAttached{Status: sampleTerminalStatus(), Offset: 100, LastInputSequence: 8}}),
 		resp(&AttachTerminalResponse_Output{Output: &TerminalOutput{Offset: 100, Data: []byte("$ ")}}),
 		resp(&AttachTerminalResponse_Gap{Gap: &TerminalGap{From: 10, To: 100}}),
-		resp(&AttachTerminalResponse_Writer{Writer: &TerminalWriter{AttachmentId: "a-1", Subject: "jane"}}),
+		resp(&AttachTerminalResponse_Writer{Writer: &TerminalViewer{AttachmentId: "a-1", Subject: "jane", Label: "laptop"}}),
 		resp(&AttachTerminalResponse_InputAck{InputAck: &TerminalInputAck{Sequence: 9}}),
 		resp(&AttachTerminalResponse_InputRefused{InputRefused: &TerminalInputRefused{Sequence: 9, Reason: TerminalRefusal_TERMINAL_REFUSAL_STALE, Written: 1}}),
 		resp(&AttachTerminalResponse_Resized{Resized: size}),
 		resp(&AttachTerminalResponse_Exit{Exit: &ExitStatus{ExitCode: 1}}),
+		resp(&AttachTerminalResponse_Viewers{Viewers: &TerminalViewers{Viewers: []*TerminalViewer{{AttachmentId: "a-1", Subject: "jane"}, {AttachmentId: "a-2"}}}}),
 	}
 }
 
@@ -151,7 +152,7 @@ func TestTerminalSamplesSetEveryField(t *testing.T) {
 			kinds = append(kinds, d)
 		}
 	}
-	for _, m := range []proto.Message{&TerminalStatus{}, &AttachTerminalStart{}, &TerminalInput{}, &TerminalAttached{}, &TerminalInputRefused{}} {
+	for _, m := range []proto.Message{&TerminalStatus{}, &AttachTerminalStart{}, &TerminalInput{}, &TerminalAttached{}, &TerminalInputRefused{}, &TerminalViewer{}} {
 		kinds = append(kinds, m.ProtoReflect().Descriptor())
 	}
 	for _, d := range kinds {
@@ -181,7 +182,7 @@ func TestStatusAcrossTheTerminalField(t *testing.T) {
 	}
 	// A frame kind this build does not know arrives as no frame, to be skipped.
 	var resp AttachTerminalResponse
-	unknown := protowire.AppendBytes(protowire.AppendTag(nil, 9, protowire.BytesType), nil)
+	unknown := protowire.AppendBytes(protowire.AppendTag(nil, 10, protowire.BytesType), nil)
 	if err := proto.Unmarshal(unknown, &resp); err != nil || resp.GetFrame() != nil {
 		t.Errorf("a newer frame = %v, %v", &resp, err)
 	}

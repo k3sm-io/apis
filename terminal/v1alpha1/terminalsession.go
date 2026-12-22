@@ -124,7 +124,7 @@ type TerminalSessionStatus struct {
 	NodeName string `json:"nodeName,omitempty"`
 
 	// Writer is the viewer that holds the writer seat; unset when it is free.
-	Writer *TerminalWriter `json:"writer,omitempty"`
+	Writer *TerminalViewer `json:"writer,omitempty"`
 
 	// Viewers is the number of attached viewers, the writer included.
 	Viewers int32 `json:"viewers"`
@@ -137,14 +137,27 @@ type TerminalSessionStatus struct {
 	FinishedAt *metav1.Time `json:"finishedAt,omitempty"`
 }
 
-// TerminalWriter names a viewer that holds the writer seat.
-type TerminalWriter struct {
+// TerminalViewer names an attached viewer.
+type TerminalViewer struct {
 	// AttachmentID is the viewer's TerminalAttachOptions.AttachmentID.
 	AttachmentID string `json:"attachmentID,omitempty"`
 
 	// Subject is the viewer's user name, as the server authenticated it.
 	Subject string `json:"subject,omitempty"`
+
+	// Label is the viewer's TerminalAttachOptions.Label. Nothing verifies it.
+	Label string `json:"label,omitempty"`
 }
+
+// WriterClaim is what an attaching viewer does about the writer seat.
+type WriterClaim string
+
+const (
+	// WriterClaimIfFree takes the seat when nobody holds it.
+	WriterClaimIfFree WriterClaim = "IfFree"
+	// WriterClaimTake takes the seat, from its holder if there is one.
+	WriterClaimTake WriterClaim = "Take"
+)
 
 // TerminalSessionList is a list of TerminalSession.
 type TerminalSessionList struct {
@@ -166,8 +179,14 @@ type TerminalAttachOptions struct {
 	// Input asks for the right to type. Without it the viewer only watches.
 	Input bool `json:"input,omitempty"`
 
-	// TakeWriter takes the writer seat on attach. It needs Input.
-	TakeWriter bool `json:"takeWriter,omitempty"`
+	// Label is a name for the viewer shown to the others, such as the window or
+	// the device.
+	Label string `json:"label,omitempty"`
+
+	// WriterClaim is what the viewer does about the writer seat on attach. Empty
+	// leaves it, except that a reconnecting viewer keeps a seat it still holds.
+	// Any other value needs Input.
+	WriterClaim WriterClaim `json:"writerClaim,omitempty"`
 
 	// SessionUID, when set, is the instance of the session the viewer means:
 	// ReasonSessionEnded when the name is now another's. ResumeOffset needs it.

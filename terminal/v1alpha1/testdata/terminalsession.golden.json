@@ -1,0 +1,33 @@
+{
+  "kind": "TerminalSession",
+  "apiVersion": "terminal.k3sm.io/v1alpha1",
+  "metadata": {
+    "name": "shell",
+    "namespace": "default",
+    "uid": "u-1",
+    "creationTimestamp": "2026-12-22T12:00:00Z"
+  },
+  "spec": {
+    "podName": "web-0",
+    "container": "app",
+    "command": [
+      "/bin/sh",
+      "-l"
+    ],
+    "scrollbackBytes": 1048576,
+    "idleTTL": "1h0m0s",
+    "presenceRequired": true
+  },
+  "status": {
+    "phase": "Ended",
+    "nodeName": "node-1",
+    "writer": {
+      "attachmentID": "a-1",
+      "subject": "jane",
+      "label": "laptop"
+    },
+    "viewers": 2,
+    "exitCode": 130,
+    "finishedAt": "2026-12-22T12:00:00Z"
+  }
+}

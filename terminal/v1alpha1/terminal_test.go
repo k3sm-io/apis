@@ -51,7 +51,7 @@ func sampleSession() *TerminalSession {
 		Status: TerminalSessionStatus{
 			Phase:      TerminalSessionEnded,
 			NodeName:   "node-1",
-			Writer:     &TerminalWriter{AttachmentID: "a-1", Subject: "jane"},
+			Writer:     &TerminalViewer{AttachmentID: "a-1", Subject: "jane", Label: "laptop"},
 			Viewers:    2,
 			ExitCode:   ptr(int32(130)),
 			FinishedAt: &at,
@@ -62,7 +62,7 @@ func sampleSession() *TerminalSession {
 func sampleOptions() *TerminalAttachOptions {
 	return &TerminalAttachOptions{
 		TypeMeta:     metav1.TypeMeta{APIVersion: "terminal.k3sm.io/v1alpha1", Kind: "TerminalAttachOptions"},
-		AttachmentID: "a-1", Input: true, TakeWriter: true, SessionUID: "u-1",
+		AttachmentID: "a-1", Input: true, Label: "laptop", WriterClaim: WriterClaimIfFree, SessionUID: "u-1",
 		ResumeOffset: ptr(int64(4096)), Columns: 120, Rows: 40,
 	}
 }
@@ -237,8 +237,9 @@ func TestControlRoundTrip(t *testing.T) {
 	msgs := []Control{
 		{Type: ControlCursor, SessionUID: "u-1", Offset: 4096, Sequence: 7},
 		{Type: ControlGap, Offset: 4096, NextOffset: 8192},
-		{Type: ControlWriter, Writer: &TerminalWriter{AttachmentID: "a-1", Subject: "jane"}},
+		{Type: ControlWriter, Writer: &TerminalViewer{AttachmentID: "a-1", Subject: "jane", Label: "laptop"}},
 		{Type: ControlWriter},
+		{Type: ControlViewers, Viewers: []TerminalViewer{{AttachmentID: "a-1", Subject: "jane"}, {AttachmentID: "a-2"}}},
 		{Type: ControlTakeWriter},
 		{Type: ControlReleaseWriter},
 		{Type: ControlSize, Size: &Size{Width: 120, Height: 40}},
