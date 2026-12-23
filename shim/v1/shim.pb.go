@@ -19,9 +19,11 @@
 // SIDE CHANNELS BEYOND THE MESSAGES: the contract relies on three lockstep
 // details owned by the runtime build, listed so a reader knows they exist; they
 // are not part of the messages. A second unix socket in the same shim directory
-// carries file descriptors by SCM_RIGHTS: a tty Exec's pty slave and a rotated
-// log file for ReopenLog. Each descriptor is matched to its call by a token in
-// gRPC metadata (k3sm-pty-token on Exec, k3sm-log-token on ReopenLog). An Exec
+// carries file descriptors by SCM_RIGHTS: a tty Exec's pty slave, a rotated log
+// file for ReopenLog, and both ends of an OpenTerminal's pty. Each descriptor is
+// matched to its call by a token in gRPC metadata (k3sm-pty-token on Exec and
+// OpenTerminal, k3sm-pty-master-token on OpenTerminal, k3sm-log-token on
+// ReopenLog). An Exec
 // stream reports its session's pid and start time in response-header metadata
 // (k3sm-session-pid, k3sm-session-start), so the caller can end that session
 // when the stream ends.
@@ -42,6 +44,7 @@ package shimv1
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	v1 "k3sm.io/apis/runtime/v1"
 	reflect "reflect"
@@ -55,6 +58,120 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+// TerminalWriterClaim is what an attaching viewer does about the writer seat.
+type TerminalWriterClaim int32
+
+const (
+	// TERMINAL_WRITER_CLAIM_UNSPECIFIED: leave it. A viewer that replaces its own
+	// earlier stream keeps the seat that stream held.
+	TerminalWriterClaim_TERMINAL_WRITER_CLAIM_UNSPECIFIED TerminalWriterClaim = 0
+	// TERMINAL_WRITER_CLAIM_IF_FREE: take it when nobody holds it.
+	TerminalWriterClaim_TERMINAL_WRITER_CLAIM_IF_FREE TerminalWriterClaim = 1
+	// TERMINAL_WRITER_CLAIM_TAKE: take it, from its holder if there is one.
+	TerminalWriterClaim_TERMINAL_WRITER_CLAIM_TAKE TerminalWriterClaim = 2
+)
+
+// Enum value maps for TerminalWriterClaim.
+var (
+	TerminalWriterClaim_name = map[int32]string{
+		0: "TERMINAL_WRITER_CLAIM_UNSPECIFIED",
+		1: "TERMINAL_WRITER_CLAIM_IF_FREE",
+		2: "TERMINAL_WRITER_CLAIM_TAKE",
+	}
+	TerminalWriterClaim_value = map[string]int32{
+		"TERMINAL_WRITER_CLAIM_UNSPECIFIED": 0,
+		"TERMINAL_WRITER_CLAIM_IF_FREE":     1,
+		"TERMINAL_WRITER_CLAIM_TAKE":        2,
+	}
+)
+
+func (x TerminalWriterClaim) Enum() *TerminalWriterClaim {
+	p := new(TerminalWriterClaim)
+	*p = x
+	return p
+}
+
+func (x TerminalWriterClaim) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TerminalWriterClaim) Descriptor() protoreflect.EnumDescriptor {
+	return file_shim_v1_shim_proto_enumTypes[0].Descriptor()
+}
+
+func (TerminalWriterClaim) Type() protoreflect.EnumType {
+	return &file_shim_v1_shim_proto_enumTypes[0]
+}
+
+func (x TerminalWriterClaim) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TerminalWriterClaim.Descriptor instead.
+func (TerminalWriterClaim) EnumDescriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{0}
+}
+
+// TerminalRefusal is why input was refused.
+type TerminalRefusal int32
+
+const (
+	TerminalRefusal_TERMINAL_REFUSAL_UNSPECIFIED TerminalRefusal = 0
+	// TERMINAL_REFUSAL_WRITER_HELD: the viewer does not hold the writer seat.
+	TerminalRefusal_TERMINAL_REFUSAL_WRITER_HELD TerminalRefusal = 1
+	// TERMINAL_REFUSAL_NOT_PERMITTED: the viewer attached without allow_input.
+	TerminalRefusal_TERMINAL_REFUSAL_NOT_PERMITTED TerminalRefusal = 2
+	// TERMINAL_REFUSAL_STALE: the input grew too old before it could be typed.
+	TerminalRefusal_TERMINAL_REFUSAL_STALE TerminalRefusal = 3
+	// TERMINAL_REFUSAL_ENDED: the command has exited.
+	TerminalRefusal_TERMINAL_REFUSAL_ENDED TerminalRefusal = 4
+)
+
+// Enum value maps for TerminalRefusal.
+var (
+	TerminalRefusal_name = map[int32]string{
+		0: "TERMINAL_REFUSAL_UNSPECIFIED",
+		1: "TERMINAL_REFUSAL_WRITER_HELD",
+		2: "TERMINAL_REFUSAL_NOT_PERMITTED",
+		3: "TERMINAL_REFUSAL_STALE",
+		4: "TERMINAL_REFUSAL_ENDED",
+	}
+	TerminalRefusal_value = map[string]int32{
+		"TERMINAL_REFUSAL_UNSPECIFIED":   0,
+		"TERMINAL_REFUSAL_WRITER_HELD":   1,
+		"TERMINAL_REFUSAL_NOT_PERMITTED": 2,
+		"TERMINAL_REFUSAL_STALE":         3,
+		"TERMINAL_REFUSAL_ENDED":         4,
+	}
+)
+
+func (x TerminalRefusal) Enum() *TerminalRefusal {
+	p := new(TerminalRefusal)
+	*p = x
+	return p
+}
+
+func (x TerminalRefusal) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TerminalRefusal) Descriptor() protoreflect.EnumDescriptor {
+	return file_shim_v1_shim_proto_enumTypes[1].Descriptor()
+}
+
+func (TerminalRefusal) Type() protoreflect.EnumType {
+	return &file_shim_v1_shim_proto_enumTypes[1]
+}
+
+func (x TerminalRefusal) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TerminalRefusal.Descriptor instead.
+func (TerminalRefusal) EnumDescriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{1}
+}
 
 // ExitStatus is the child's persisted exit status.
 type ExitStatus struct {
@@ -192,7 +309,11 @@ type StatusResponse struct {
 	Exit *ExitStatus `protobuf:"bytes,7,opt,name=exit,proto3" json:"exit,omitempty"`
 	// dropped_bytes counts output bytes dropped by the shim's ring buffer since
 	// the shim started (a slow log writer or follower never blocks the child).
-	DroppedBytes  uint64 `protobuf:"varint,8,opt,name=dropped_bytes,json=droppedBytes,proto3" json:"dropped_bytes,omitempty"`
+	DroppedBytes uint64 `protobuf:"varint,8,opt,name=dropped_bytes,json=droppedBytes,proto3" json:"dropped_bytes,omitempty"`
+	// terminals lists the terminal sessions the shim holds, running and ended,
+	// ordered by name. It is the only record of them: a restarted daemon learns
+	// its sessions here.
+	Terminals     []*TerminalStatus `protobuf:"bytes,9,rep,name=terminals,proto3" json:"terminals,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -281,6 +402,13 @@ func (x *StatusResponse) GetDroppedBytes() uint64 {
 		return x.DroppedBytes
 	}
 	return 0
+}
+
+func (x *StatusResponse) GetTerminals() []*TerminalStatus {
+	if x != nil {
+		return x.Terminals
+	}
+	return nil
 }
 
 // FollowRequest subscribes to the container's live output.
@@ -517,11 +645,1465 @@ func (*ReopenLogResponse) Descriptor() ([]byte, []int) {
 	return file_shim_v1_shim_proto_rawDescGZIP(), []int{7}
 }
 
+// TerminalStatus describes one terminal session.
+type TerminalStatus struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// name is the session's name, unique within the shim.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// uid identifies this instance of the name. An offset is only meaningful
+	// together with the uid it was read under.
+	Uid string `protobuf:"bytes,2,opt,name=uid,proto3" json:"uid,omitempty"`
+	// pid is the session leader's pid, and its process group's id.
+	Pid int32 `protobuf:"varint,3,opt,name=pid,proto3" json:"pid,omitempty"`
+	// start_unix_nano is the leader's start time, in Unix nanoseconds; with pid it
+	// identifies the leader across pid reuse.
+	StartUnixNano int64 `protobuf:"varint,4,opt,name=start_unix_nano,json=startUnixNano,proto3" json:"start_unix_nano,omitempty"`
+	// created_at is when the session was opened.
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// command is the command the session was opened with.
+	Command []string `protobuf:"bytes,6,rep,name=command,proto3" json:"command,omitempty"`
+	// size is the terminal's current size.
+	Size *v1.TerminalSize `protobuf:"bytes,7,opt,name=size,proto3" json:"size,omitempty"`
+	// scrollback_bytes is the most output the session keeps.
+	ScrollbackBytes uint64 `protobuf:"varint,8,opt,name=scrollback_bytes,json=scrollbackBytes,proto3" json:"scrollback_bytes,omitempty"`
+	// first_offset is the offset of the oldest output byte still kept. Offsets
+	// count output bytes from 0, so it is also the number of bytes dropped.
+	FirstOffset uint64 `protobuf:"varint,9,opt,name=first_offset,json=firstOffset,proto3" json:"first_offset,omitempty"`
+	// next_offset is the offset the next output byte will have, the number of
+	// bytes the session has written.
+	NextOffset uint64 `protobuf:"varint,10,opt,name=next_offset,json=nextOffset,proto3" json:"next_offset,omitempty"`
+	// writer is the attachment that holds the writer seat; unset when it is free.
+	Writer *TerminalViewer `protobuf:"bytes,11,opt,name=writer,proto3" json:"writer,omitempty"`
+	// viewers is the number of attachments, the writer included.
+	Viewers uint32 `protobuf:"varint,12,opt,name=viewers,proto3" json:"viewers,omitempty"`
+	// idle_ttl is as in OpenTerminalRequest.
+	IdleTtl *durationpb.Duration `protobuf:"bytes,13,opt,name=idle_ttl,json=idleTtl,proto3" json:"idle_ttl,omitempty"`
+	// presence_required is as in OpenTerminalRequest.
+	PresenceRequired bool `protobuf:"varint,14,opt,name=presence_required,json=presenceRequired,proto3" json:"presence_required,omitempty"`
+	// exit is set iff the command has exited.
+	Exit          *ExitStatus `protobuf:"bytes,15,opt,name=exit,proto3" json:"exit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalStatus) Reset() {
+	*x = TerminalStatus{}
+	mi := &file_shim_v1_shim_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalStatus) ProtoMessage() {}
+
+func (x *TerminalStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalStatus.ProtoReflect.Descriptor instead.
+func (*TerminalStatus) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *TerminalStatus) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *TerminalStatus) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+func (x *TerminalStatus) GetPid() int32 {
+	if x != nil {
+		return x.Pid
+	}
+	return 0
+}
+
+func (x *TerminalStatus) GetStartUnixNano() int64 {
+	if x != nil {
+		return x.StartUnixNano
+	}
+	return 0
+}
+
+func (x *TerminalStatus) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *TerminalStatus) GetCommand() []string {
+	if x != nil {
+		return x.Command
+	}
+	return nil
+}
+
+func (x *TerminalStatus) GetSize() *v1.TerminalSize {
+	if x != nil {
+		return x.Size
+	}
+	return nil
+}
+
+func (x *TerminalStatus) GetScrollbackBytes() uint64 {
+	if x != nil {
+		return x.ScrollbackBytes
+	}
+	return 0
+}
+
+func (x *TerminalStatus) GetFirstOffset() uint64 {
+	if x != nil {
+		return x.FirstOffset
+	}
+	return 0
+}
+
+func (x *TerminalStatus) GetNextOffset() uint64 {
+	if x != nil {
+		return x.NextOffset
+	}
+	return 0
+}
+
+func (x *TerminalStatus) GetWriter() *TerminalViewer {
+	if x != nil {
+		return x.Writer
+	}
+	return nil
+}
+
+func (x *TerminalStatus) GetViewers() uint32 {
+	if x != nil {
+		return x.Viewers
+	}
+	return 0
+}
+
+func (x *TerminalStatus) GetIdleTtl() *durationpb.Duration {
+	if x != nil {
+		return x.IdleTtl
+	}
+	return nil
+}
+
+func (x *TerminalStatus) GetPresenceRequired() bool {
+	if x != nil {
+		return x.PresenceRequired
+	}
+	return false
+}
+
+func (x *TerminalStatus) GetExit() *ExitStatus {
+	if x != nil {
+		return x.Exit
+	}
+	return nil
+}
+
+// OpenTerminalRequest starts a terminal session.
+type OpenTerminalRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// container is an assertion: the shim rejects a name that is not its
+	// container.
+	Container string `protobuf:"bytes,1,opt,name=container,proto3" json:"container,omitempty"`
+	// name names the session, unique within the shim.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// command is the program and its arguments. It runs with the container's
+	// environment and working directory, as an Exec does.
+	Command []string `protobuf:"bytes,3,rep,name=command,proto3" json:"command,omitempty"`
+	// size is the terminal's first size; unset or zero means 80 by 24.
+	Size *v1.TerminalSize `protobuf:"bytes,4,opt,name=size,proto3" json:"size,omitempty"`
+	// scrollback_bytes bounds the output kept for a later attach; 0 means the
+	// shim's default. Past it the oldest bytes are dropped and counted.
+	ScrollbackBytes uint64 `protobuf:"varint,5,opt,name=scrollback_bytes,json=scrollbackBytes,proto3" json:"scrollback_bytes,omitempty"`
+	// idle_ttl ends the session once no viewer has been attached for this long;
+	// unset or zero means never.
+	IdleTtl *durationpb.Duration `protobuf:"bytes,6,opt,name=idle_ttl,json=idleTtl,proto3" json:"idle_ttl,omitempty"`
+	// exit_ttl is how long an ended session, its last output and its exit status
+	// are kept; unset or zero means the shim's default.
+	ExitTtl *durationpb.Duration `protobuf:"bytes,7,opt,name=exit_ttl,json=exitTtl,proto3" json:"exit_ttl,omitempty"`
+	// presence_required records that input needs a proof of user presence. The
+	// shim stores and reports it; the caller of AttachTerminal enforces it.
+	PresenceRequired bool `protobuf:"varint,8,opt,name=presence_required,json=presenceRequired,proto3" json:"presence_required,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *OpenTerminalRequest) Reset() {
+	*x = OpenTerminalRequest{}
+	mi := &file_shim_v1_shim_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenTerminalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenTerminalRequest) ProtoMessage() {}
+
+func (x *OpenTerminalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenTerminalRequest.ProtoReflect.Descriptor instead.
+func (*OpenTerminalRequest) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *OpenTerminalRequest) GetContainer() string {
+	if x != nil {
+		return x.Container
+	}
+	return ""
+}
+
+func (x *OpenTerminalRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *OpenTerminalRequest) GetCommand() []string {
+	if x != nil {
+		return x.Command
+	}
+	return nil
+}
+
+func (x *OpenTerminalRequest) GetSize() *v1.TerminalSize {
+	if x != nil {
+		return x.Size
+	}
+	return nil
+}
+
+func (x *OpenTerminalRequest) GetScrollbackBytes() uint64 {
+	if x != nil {
+		return x.ScrollbackBytes
+	}
+	return 0
+}
+
+func (x *OpenTerminalRequest) GetIdleTtl() *durationpb.Duration {
+	if x != nil {
+		return x.IdleTtl
+	}
+	return nil
+}
+
+func (x *OpenTerminalRequest) GetExitTtl() *durationpb.Duration {
+	if x != nil {
+		return x.ExitTtl
+	}
+	return nil
+}
+
+func (x *OpenTerminalRequest) GetPresenceRequired() bool {
+	if x != nil {
+		return x.PresenceRequired
+	}
+	return false
+}
+
+// OpenTerminalResponse reports the started session.
+type OpenTerminalResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *TerminalStatus        `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenTerminalResponse) Reset() {
+	*x = OpenTerminalResponse{}
+	mi := &file_shim_v1_shim_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenTerminalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenTerminalResponse) ProtoMessage() {}
+
+func (x *OpenTerminalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenTerminalResponse.ProtoReflect.Descriptor instead.
+func (*OpenTerminalResponse) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *OpenTerminalResponse) GetStatus() *TerminalStatus {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+// AttachTerminalRequest is one frame from a viewer.
+type AttachTerminalRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Frame:
+	//
+	//	*AttachTerminalRequest_Start
+	//	*AttachTerminalRequest_Input
+	//	*AttachTerminalRequest_Resize
+	//	*AttachTerminalRequest_TakeWriter
+	//	*AttachTerminalRequest_ReleaseWriter
+	Frame         isAttachTerminalRequest_Frame `protobuf_oneof:"frame"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachTerminalRequest) Reset() {
+	*x = AttachTerminalRequest{}
+	mi := &file_shim_v1_shim_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachTerminalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachTerminalRequest) ProtoMessage() {}
+
+func (x *AttachTerminalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachTerminalRequest.ProtoReflect.Descriptor instead.
+func (*AttachTerminalRequest) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *AttachTerminalRequest) GetFrame() isAttachTerminalRequest_Frame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+func (x *AttachTerminalRequest) GetStart() *AttachTerminalStart {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalRequest_Start); ok {
+			return x.Start
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalRequest) GetInput() *TerminalInput {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalRequest_Input); ok {
+			return x.Input
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalRequest) GetResize() *v1.TerminalSize {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalRequest_Resize); ok {
+			return x.Resize
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalRequest) GetTakeWriter() *TakeTerminalWriter {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalRequest_TakeWriter); ok {
+			return x.TakeWriter
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalRequest) GetReleaseWriter() *ReleaseTerminalWriter {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalRequest_ReleaseWriter); ok {
+			return x.ReleaseWriter
+		}
+	}
+	return nil
+}
+
+type isAttachTerminalRequest_Frame interface {
+	isAttachTerminalRequest_Frame()
+}
+
+type AttachTerminalRequest_Start struct {
+	// start is the first frame, and only the first.
+	Start *AttachTerminalStart `protobuf:"bytes,1,opt,name=start,proto3,oneof"`
+}
+
+type AttachTerminalRequest_Input struct {
+	// input types into the terminal. Writer only.
+	Input *TerminalInput `protobuf:"bytes,2,opt,name=input,proto3,oneof"`
+}
+
+type AttachTerminalRequest_Resize struct {
+	// resize reports the viewer's size. The writer's sets the terminal's; any
+	// other viewer's is remembered and applies when it takes the seat.
+	Resize *v1.TerminalSize `protobuf:"bytes,3,opt,name=resize,proto3,oneof"`
+}
+
+type AttachTerminalRequest_TakeWriter struct {
+	// take_writer takes the writer seat, from its holder if there is one.
+	TakeWriter *TakeTerminalWriter `protobuf:"bytes,4,opt,name=take_writer,json=takeWriter,proto3,oneof"`
+}
+
+type AttachTerminalRequest_ReleaseWriter struct {
+	// release_writer gives the writer seat up. No effect on another's seat.
+	ReleaseWriter *ReleaseTerminalWriter `protobuf:"bytes,5,opt,name=release_writer,json=releaseWriter,proto3,oneof"`
+}
+
+func (*AttachTerminalRequest_Start) isAttachTerminalRequest_Frame() {}
+
+func (*AttachTerminalRequest_Input) isAttachTerminalRequest_Frame() {}
+
+func (*AttachTerminalRequest_Resize) isAttachTerminalRequest_Frame() {}
+
+func (*AttachTerminalRequest_TakeWriter) isAttachTerminalRequest_Frame() {}
+
+func (*AttachTerminalRequest_ReleaseWriter) isAttachTerminalRequest_Frame() {}
+
+// AttachTerminalStart names the session and the viewer.
+type AttachTerminalStart struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// container is an assertion: the shim rejects a name that is not its
+	// container.
+	Container string `protobuf:"bytes,1,opt,name=container,proto3" json:"container,omitempty"`
+	// name names the session.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// uid, when set, asserts the instance of the session: FAILED_PRECONDITION on
+	// another. Required with resume_offset.
+	Uid string `protobuf:"bytes,3,opt,name=uid,proto3" json:"uid,omitempty"`
+	// attachment_id names the viewer, chosen by the client and kept across a
+	// reconnect, so input sent again is recognised. A second live attachment under
+	// one id replaces the first.
+	AttachmentId string `protobuf:"bytes,4,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
+	// subject is who the viewer is, as the caller authenticated them. It is shown
+	// to the other viewers with the writer seat.
+	Subject string `protobuf:"bytes,5,opt,name=subject,proto3" json:"subject,omitempty"`
+	// allow_input is true when the caller has authorized the viewer to type.
+	// Without it the viewer can neither take the seat nor send input.
+	AllowInput bool `protobuf:"varint,6,opt,name=allow_input,json=allowInput,proto3" json:"allow_input,omitempty"`
+	// claim is what the viewer does about the writer seat on attach. Anything but
+	// the zero value needs allow_input.
+	Claim TerminalWriterClaim `protobuf:"varint,7,opt,name=claim,proto3,enum=k3sm.shim.v1.TerminalWriterClaim" json:"claim,omitempty"`
+	// size is the viewer's size.
+	Size *v1.TerminalSize `protobuf:"bytes,8,opt,name=size,proto3" json:"size,omitempty"`
+	// resume_offset is the offset of the first byte the viewer has not seen. Unset
+	// replays everything kept. Output from there on that is no longer kept is
+	// reported as a gap; an offset past next_offset is OUT_OF_RANGE.
+	ResumeOffset *uint64 `protobuf:"varint,9,opt,name=resume_offset,json=resumeOffset,proto3,oneof" json:"resume_offset,omitempty"`
+	// label is a name for the viewer, chosen by the client and not verified, such
+	// as the window or the device. It is shown beside subject.
+	Label         string `protobuf:"bytes,10,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachTerminalStart) Reset() {
+	*x = AttachTerminalStart{}
+	mi := &file_shim_v1_shim_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachTerminalStart) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachTerminalStart) ProtoMessage() {}
+
+func (x *AttachTerminalStart) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachTerminalStart.ProtoReflect.Descriptor instead.
+func (*AttachTerminalStart) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *AttachTerminalStart) GetContainer() string {
+	if x != nil {
+		return x.Container
+	}
+	return ""
+}
+
+func (x *AttachTerminalStart) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AttachTerminalStart) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+func (x *AttachTerminalStart) GetAttachmentId() string {
+	if x != nil {
+		return x.AttachmentId
+	}
+	return ""
+}
+
+func (x *AttachTerminalStart) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *AttachTerminalStart) GetAllowInput() bool {
+	if x != nil {
+		return x.AllowInput
+	}
+	return false
+}
+
+func (x *AttachTerminalStart) GetClaim() TerminalWriterClaim {
+	if x != nil {
+		return x.Claim
+	}
+	return TerminalWriterClaim_TERMINAL_WRITER_CLAIM_UNSPECIFIED
+}
+
+func (x *AttachTerminalStart) GetSize() *v1.TerminalSize {
+	if x != nil {
+		return x.Size
+	}
+	return nil
+}
+
+func (x *AttachTerminalStart) GetResumeOffset() uint64 {
+	if x != nil && x.ResumeOffset != nil {
+		return *x.ResumeOffset
+	}
+	return 0
+}
+
+func (x *AttachTerminalStart) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+// TerminalInput is numbered input.
+type TerminalInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// sequence numbers the frames of one attachment_id, from 1, increasing. A
+	// number at or below the last one handled is acknowledged and not typed again.
+	// Input that arrives faster than the terminal takes it is refused as stale
+	// once the shim holds as much as it will queue.
+	Sequence uint64 `protobuf:"varint,1,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	// age_millis is how long ago the input was typed, by the client's own clock.
+	// Input that is 5 seconds old before it reaches the terminal is discarded and
+	// refused, never typed late.
+	AgeMillis     uint32 `protobuf:"varint,2,opt,name=age_millis,json=ageMillis,proto3" json:"age_millis,omitempty"`
+	Data          []byte `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalInput) Reset() {
+	*x = TerminalInput{}
+	mi := &file_shim_v1_shim_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalInput) ProtoMessage() {}
+
+func (x *TerminalInput) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalInput.ProtoReflect.Descriptor instead.
+func (*TerminalInput) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *TerminalInput) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+func (x *TerminalInput) GetAgeMillis() uint32 {
+	if x != nil {
+		return x.AgeMillis
+	}
+	return 0
+}
+
+func (x *TerminalInput) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+// TakeTerminalWriter is empty.
+type TakeTerminalWriter struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TakeTerminalWriter) Reset() {
+	*x = TakeTerminalWriter{}
+	mi := &file_shim_v1_shim_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TakeTerminalWriter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TakeTerminalWriter) ProtoMessage() {}
+
+func (x *TakeTerminalWriter) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TakeTerminalWriter.ProtoReflect.Descriptor instead.
+func (*TakeTerminalWriter) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{14}
+}
+
+// ReleaseTerminalWriter is empty.
+type ReleaseTerminalWriter struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReleaseTerminalWriter) Reset() {
+	*x = ReleaseTerminalWriter{}
+	mi := &file_shim_v1_shim_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReleaseTerminalWriter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReleaseTerminalWriter) ProtoMessage() {}
+
+func (x *ReleaseTerminalWriter) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReleaseTerminalWriter.ProtoReflect.Descriptor instead.
+func (*ReleaseTerminalWriter) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{15}
+}
+
+// AttachTerminalResponse is one frame to a viewer.
+type AttachTerminalResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Frame:
+	//
+	//	*AttachTerminalResponse_Attached
+	//	*AttachTerminalResponse_Output
+	//	*AttachTerminalResponse_Gap
+	//	*AttachTerminalResponse_Writer
+	//	*AttachTerminalResponse_InputAck
+	//	*AttachTerminalResponse_InputRefused
+	//	*AttachTerminalResponse_Resized
+	//	*AttachTerminalResponse_Exit
+	//	*AttachTerminalResponse_Viewers
+	Frame         isAttachTerminalResponse_Frame `protobuf_oneof:"frame"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachTerminalResponse) Reset() {
+	*x = AttachTerminalResponse{}
+	mi := &file_shim_v1_shim_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachTerminalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachTerminalResponse) ProtoMessage() {}
+
+func (x *AttachTerminalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachTerminalResponse.ProtoReflect.Descriptor instead.
+func (*AttachTerminalResponse) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *AttachTerminalResponse) GetFrame() isAttachTerminalResponse_Frame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+func (x *AttachTerminalResponse) GetAttached() *TerminalAttached {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalResponse_Attached); ok {
+			return x.Attached
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalResponse) GetOutput() *TerminalOutput {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalResponse_Output); ok {
+			return x.Output
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalResponse) GetGap() *TerminalGap {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalResponse_Gap); ok {
+			return x.Gap
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalResponse) GetWriter() *TerminalViewer {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalResponse_Writer); ok {
+			return x.Writer
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalResponse) GetInputAck() *TerminalInputAck {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalResponse_InputAck); ok {
+			return x.InputAck
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalResponse) GetInputRefused() *TerminalInputRefused {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalResponse_InputRefused); ok {
+			return x.InputRefused
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalResponse) GetResized() *v1.TerminalSize {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalResponse_Resized); ok {
+			return x.Resized
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalResponse) GetExit() *ExitStatus {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalResponse_Exit); ok {
+			return x.Exit
+		}
+	}
+	return nil
+}
+
+func (x *AttachTerminalResponse) GetViewers() *TerminalViewers {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachTerminalResponse_Viewers); ok {
+			return x.Viewers
+		}
+	}
+	return nil
+}
+
+type isAttachTerminalResponse_Frame interface {
+	isAttachTerminalResponse_Frame()
+}
+
+type AttachTerminalResponse_Attached struct {
+	// attached is the first frame.
+	Attached *TerminalAttached `protobuf:"bytes,1,opt,name=attached,proto3,oneof"`
+}
+
+type AttachTerminalResponse_Output struct {
+	Output *TerminalOutput `protobuf:"bytes,2,opt,name=output,proto3,oneof"`
+}
+
+type AttachTerminalResponse_Gap struct {
+	// gap reports output this viewer will not get. Output continues at gap.to.
+	Gap *TerminalGap `protobuf:"bytes,3,opt,name=gap,proto3,oneof"`
+}
+
+type AttachTerminalResponse_Writer struct {
+	// writer reports the seat's new holder, to every viewer, on every change.
+	// Every field empty means the seat is free.
+	Writer *TerminalViewer `protobuf:"bytes,4,opt,name=writer,proto3,oneof"`
+}
+
+type AttachTerminalResponse_InputAck struct {
+	InputAck *TerminalInputAck `protobuf:"bytes,5,opt,name=input_ack,json=inputAck,proto3,oneof"`
+}
+
+type AttachTerminalResponse_InputRefused struct {
+	InputRefused *TerminalInputRefused `protobuf:"bytes,6,opt,name=input_refused,json=inputRefused,proto3,oneof"`
+}
+
+type AttachTerminalResponse_Resized struct {
+	// resized reports the terminal's new size, to every viewer.
+	Resized *v1.TerminalSize `protobuf:"bytes,7,opt,name=resized,proto3,oneof"`
+}
+
+type AttachTerminalResponse_Exit struct {
+	// exit is the command's exit, after all of its output, and the last frame.
+	Exit *ExitStatus `protobuf:"bytes,8,opt,name=exit,proto3,oneof"`
+}
+
+type AttachTerminalResponse_Viewers struct {
+	// viewers lists everyone attached, this viewer included: once after
+	// attached, then to every viewer on every change.
+	Viewers *TerminalViewers `protobuf:"bytes,9,opt,name=viewers,proto3,oneof"`
+}
+
+func (*AttachTerminalResponse_Attached) isAttachTerminalResponse_Frame() {}
+
+func (*AttachTerminalResponse_Output) isAttachTerminalResponse_Frame() {}
+
+func (*AttachTerminalResponse_Gap) isAttachTerminalResponse_Frame() {}
+
+func (*AttachTerminalResponse_Writer) isAttachTerminalResponse_Frame() {}
+
+func (*AttachTerminalResponse_InputAck) isAttachTerminalResponse_Frame() {}
+
+func (*AttachTerminalResponse_InputRefused) isAttachTerminalResponse_Frame() {}
+
+func (*AttachTerminalResponse_Resized) isAttachTerminalResponse_Frame() {}
+
+func (*AttachTerminalResponse_Exit) isAttachTerminalResponse_Frame() {}
+
+func (*AttachTerminalResponse_Viewers) isAttachTerminalResponse_Frame() {}
+
+// TerminalAttached answers start.
+type TerminalAttached struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// status is the session as of the attach.
+	Status *TerminalStatus `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	// offset is where this viewer's output begins; a gap frame follows when the
+	// viewer asked for an earlier one.
+	Offset uint64 `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+	// last_input_sequence is the last input handled for this attachment_id; a
+	// reconnecting client sends only later ones again.
+	LastInputSequence uint64 `protobuf:"varint,3,opt,name=last_input_sequence,json=lastInputSequence,proto3" json:"last_input_sequence,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *TerminalAttached) Reset() {
+	*x = TerminalAttached{}
+	mi := &file_shim_v1_shim_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalAttached) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalAttached) ProtoMessage() {}
+
+func (x *TerminalAttached) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalAttached.ProtoReflect.Descriptor instead.
+func (*TerminalAttached) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *TerminalAttached) GetStatus() *TerminalStatus {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *TerminalAttached) GetOffset() uint64 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *TerminalAttached) GetLastInputSequence() uint64 {
+	if x != nil {
+		return x.LastInputSequence
+	}
+	return 0
+}
+
+// TerminalOutput is output bytes.
+type TerminalOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// offset is the offset of data's first byte.
+	Offset        uint64 `protobuf:"varint,1,opt,name=offset,proto3" json:"offset,omitempty"`
+	Data          []byte `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalOutput) Reset() {
+	*x = TerminalOutput{}
+	mi := &file_shim_v1_shim_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalOutput) ProtoMessage() {}
+
+func (x *TerminalOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalOutput.ProtoReflect.Descriptor instead.
+func (*TerminalOutput) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *TerminalOutput) GetOffset() uint64 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *TerminalOutput) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+// TerminalGap is the range [from, to) of output offsets a viewer missed.
+type TerminalGap struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	From          uint64                 `protobuf:"varint,1,opt,name=from,proto3" json:"from,omitempty"`
+	To            uint64                 `protobuf:"varint,2,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalGap) Reset() {
+	*x = TerminalGap{}
+	mi := &file_shim_v1_shim_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalGap) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalGap) ProtoMessage() {}
+
+func (x *TerminalGap) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalGap.ProtoReflect.Descriptor instead.
+func (*TerminalGap) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *TerminalGap) GetFrom() uint64 {
+	if x != nil {
+		return x.From
+	}
+	return 0
+}
+
+func (x *TerminalGap) GetTo() uint64 {
+	if x != nil {
+		return x.To
+	}
+	return 0
+}
+
+// TerminalViewer names one attachment (see AttachTerminalStart).
+type TerminalViewer struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AttachmentId  string                 `protobuf:"bytes,1,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
+	Subject       string                 `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
+	Label         string                 `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalViewer) Reset() {
+	*x = TerminalViewer{}
+	mi := &file_shim_v1_shim_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalViewer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalViewer) ProtoMessage() {}
+
+func (x *TerminalViewer) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalViewer.ProtoReflect.Descriptor instead.
+func (*TerminalViewer) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *TerminalViewer) GetAttachmentId() string {
+	if x != nil {
+		return x.AttachmentId
+	}
+	return ""
+}
+
+func (x *TerminalViewer) GetSubject() string {
+	if x != nil {
+		return x.Subject
+	}
+	return ""
+}
+
+func (x *TerminalViewer) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+// TerminalViewers is the attachments of a session, in the order they joined.
+type TerminalViewers struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Viewers       []*TerminalViewer      `protobuf:"bytes,1,rep,name=viewers,proto3" json:"viewers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalViewers) Reset() {
+	*x = TerminalViewers{}
+	mi := &file_shim_v1_shim_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalViewers) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalViewers) ProtoMessage() {}
+
+func (x *TerminalViewers) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalViewers.ProtoReflect.Descriptor instead.
+func (*TerminalViewers) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *TerminalViewers) GetViewers() []*TerminalViewer {
+	if x != nil {
+		return x.Viewers
+	}
+	return nil
+}
+
+// TerminalInputAck acknowledges every input frame up to sequence.
+type TerminalInputAck struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sequence      uint64                 `protobuf:"varint,1,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalInputAck) Reset() {
+	*x = TerminalInputAck{}
+	mi := &file_shim_v1_shim_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalInputAck) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalInputAck) ProtoMessage() {}
+
+func (x *TerminalInputAck) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalInputAck.ProtoReflect.Descriptor instead.
+func (*TerminalInputAck) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *TerminalInputAck) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+// TerminalInputRefused reports an input frame, or a take_writer (sequence 0),
+// that had no effect.
+type TerminalInputRefused struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Sequence uint64                 `protobuf:"varint,1,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	Reason   TerminalRefusal        `protobuf:"varint,2,opt,name=reason,proto3,enum=k3sm.shim.v1.TerminalRefusal" json:"reason,omitempty"`
+	// written is how many of the frame's bytes reached the terminal before the
+	// rest was discarded.
+	Written       uint32 `protobuf:"varint,3,opt,name=written,proto3" json:"written,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalInputRefused) Reset() {
+	*x = TerminalInputRefused{}
+	mi := &file_shim_v1_shim_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalInputRefused) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalInputRefused) ProtoMessage() {}
+
+func (x *TerminalInputRefused) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalInputRefused.ProtoReflect.Descriptor instead.
+func (*TerminalInputRefused) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *TerminalInputRefused) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+func (x *TerminalInputRefused) GetReason() TerminalRefusal {
+	if x != nil {
+		return x.Reason
+	}
+	return TerminalRefusal_TERMINAL_REFUSAL_UNSPECIFIED
+}
+
+func (x *TerminalInputRefused) GetWritten() uint32 {
+	if x != nil {
+		return x.Written
+	}
+	return 0
+}
+
+// EndTerminalRequest ends a session.
+type EndTerminalRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// container is an assertion: the shim rejects a name that is not its
+	// container.
+	Container string `protobuf:"bytes,1,opt,name=container,proto3" json:"container,omitempty"`
+	// name names the session.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// uid, when set, asserts the instance of the session: FAILED_PRECONDITION on
+	// another.
+	Uid           string `protobuf:"bytes,3,opt,name=uid,proto3" json:"uid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndTerminalRequest) Reset() {
+	*x = EndTerminalRequest{}
+	mi := &file_shim_v1_shim_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndTerminalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndTerminalRequest) ProtoMessage() {}
+
+func (x *EndTerminalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndTerminalRequest.ProtoReflect.Descriptor instead.
+func (*EndTerminalRequest) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *EndTerminalRequest) GetContainer() string {
+	if x != nil {
+		return x.Container
+	}
+	return ""
+}
+
+func (x *EndTerminalRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *EndTerminalRequest) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+// EndTerminalResponse reports the session as it ended.
+type EndTerminalResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *TerminalStatus        `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndTerminalResponse) Reset() {
+	*x = EndTerminalResponse{}
+	mi := &file_shim_v1_shim_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndTerminalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndTerminalResponse) ProtoMessage() {}
+
+func (x *EndTerminalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shim_v1_shim_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndTerminalResponse.ProtoReflect.Descriptor instead.
+func (*EndTerminalResponse) Descriptor() ([]byte, []int) {
+	return file_shim_v1_shim_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *EndTerminalResponse) GetStatus() *TerminalStatus {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
 var File_shim_v1_shim_proto protoreflect.FileDescriptor
 
 const file_shim_v1_shim_proto_rawDesc = "" +
 	"\n" +
-	"\x12shim/v1/shim.proto\x12\fk3sm.shim.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18runtime/v1/runtime.proto\"\x85\x01\n" +
+	"\x12shim/v1/shim.proto\x12\fk3sm.shim.v1\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18runtime/v1/runtime.proto\"\x85\x01\n" +
 	"\n" +
 	"ExitStatus\x12\x1b\n" +
 	"\texit_code\x18\x01 \x01(\x05R\bexitCode\x12\x16\n" +
@@ -529,7 +2111,7 @@ const file_shim_v1_shim_proto_rawDesc = "" +
 	"\vfinished_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"finishedAtJ\x05\bd\x10\x96\x01\"4\n" +
 	"\rStatusRequest\x12\x1c\n" +
-	"\tcontainer\x18\x01 \x01(\tR\tcontainerJ\x05\bd\x10\x96\x01\"\xc1\x02\n" +
+	"\tcontainer\x18\x01 \x01(\tR\tcontainerJ\x05\bd\x10\x96\x01\"\xfd\x02\n" +
 	"\x0eStatusResponse\x12\x1f\n" +
 	"\vapi_version\x18\x01 \x01(\tR\n" +
 	"apiVersion\x12\x19\n" +
@@ -539,7 +2121,8 @@ const file_shim_v1_shim_proto_rawDesc = "" +
 	"\x15child_start_unix_nano\x18\x05 \x01(\x03R\x12childStartUnixNano\x12\x18\n" +
 	"\arunning\x18\x06 \x01(\bR\arunning\x12,\n" +
 	"\x04exit\x18\a \x01(\v2\x18.k3sm.shim.v1.ExitStatusR\x04exit\x12#\n" +
-	"\rdropped_bytes\x18\b \x01(\x04R\fdroppedBytesJ\x05\bd\x10\x96\x01\"4\n" +
+	"\rdropped_bytes\x18\b \x01(\x04R\fdroppedBytes\x12:\n" +
+	"\tterminals\x18\t \x03(\v2\x1c.k3sm.shim.v1.TerminalStatusR\tterminalsJ\x05\bd\x10\x96\x01\"4\n" +
 	"\rFollowRequest\x12\x1c\n" +
 	"\tcontainer\x18\x01 \x01(\tR\tcontainerJ\x05\bd\x10\x96\x01\"b\n" +
 	"\rSignalRequest\x12\x1c\n" +
@@ -549,13 +2132,124 @@ const file_shim_v1_shim_proto_rawDesc = "" +
 	"\x0eSignalResponseJ\x05\bd\x10\x96\x01\"7\n" +
 	"\x10ReopenLogRequest\x12\x1c\n" +
 	"\tcontainer\x18\x01 \x01(\tR\tcontainerJ\x05\bd\x10\x96\x01\"\x1a\n" +
-	"\x11ReopenLogResponseJ\x05\bd\x10\x96\x012\xfa\x02\n" +
+	"\x11ReopenLogResponseJ\x05\bd\x10\x96\x01\"\xcf\x04\n" +
+	"\x0eTerminalStatus\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x10\n" +
+	"\x03uid\x18\x02 \x01(\tR\x03uid\x12\x10\n" +
+	"\x03pid\x18\x03 \x01(\x05R\x03pid\x12&\n" +
+	"\x0fstart_unix_nano\x18\x04 \x01(\x03R\rstartUnixNano\x129\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x18\n" +
+	"\acommand\x18\x06 \x03(\tR\acommand\x121\n" +
+	"\x04size\x18\a \x01(\v2\x1d.k3sm.runtime.v1.TerminalSizeR\x04size\x12)\n" +
+	"\x10scrollback_bytes\x18\b \x01(\x04R\x0fscrollbackBytes\x12!\n" +
+	"\ffirst_offset\x18\t \x01(\x04R\vfirstOffset\x12\x1f\n" +
+	"\vnext_offset\x18\n" +
+	" \x01(\x04R\n" +
+	"nextOffset\x124\n" +
+	"\x06writer\x18\v \x01(\v2\x1c.k3sm.shim.v1.TerminalViewerR\x06writer\x12\x18\n" +
+	"\aviewers\x18\f \x01(\rR\aviewers\x124\n" +
+	"\bidle_ttl\x18\r \x01(\v2\x19.google.protobuf.DurationR\aidleTtl\x12+\n" +
+	"\x11presence_required\x18\x0e \x01(\bR\x10presenceRequired\x12,\n" +
+	"\x04exit\x18\x0f \x01(\v2\x18.k3sm.shim.v1.ExitStatusR\x04exitJ\x05\bd\x10\x96\x01\"\xdf\x02\n" +
+	"\x13OpenTerminalRequest\x12\x1c\n" +
+	"\tcontainer\x18\x01 \x01(\tR\tcontainer\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
+	"\acommand\x18\x03 \x03(\tR\acommand\x121\n" +
+	"\x04size\x18\x04 \x01(\v2\x1d.k3sm.runtime.v1.TerminalSizeR\x04size\x12)\n" +
+	"\x10scrollback_bytes\x18\x05 \x01(\x04R\x0fscrollbackBytes\x124\n" +
+	"\bidle_ttl\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\aidleTtl\x124\n" +
+	"\bexit_ttl\x18\a \x01(\v2\x19.google.protobuf.DurationR\aexitTtl\x12+\n" +
+	"\x11presence_required\x18\b \x01(\bR\x10presenceRequiredJ\x05\bd\x10\x96\x01\"S\n" +
+	"\x14OpenTerminalResponse\x124\n" +
+	"\x06status\x18\x01 \x01(\v2\x1c.k3sm.shim.v1.TerminalStatusR\x06statusJ\x05\bd\x10\x96\x01\"\xe3\x02\n" +
+	"\x15AttachTerminalRequest\x129\n" +
+	"\x05start\x18\x01 \x01(\v2!.k3sm.shim.v1.AttachTerminalStartH\x00R\x05start\x123\n" +
+	"\x05input\x18\x02 \x01(\v2\x1b.k3sm.shim.v1.TerminalInputH\x00R\x05input\x127\n" +
+	"\x06resize\x18\x03 \x01(\v2\x1d.k3sm.runtime.v1.TerminalSizeH\x00R\x06resize\x12C\n" +
+	"\vtake_writer\x18\x04 \x01(\v2 .k3sm.shim.v1.TakeTerminalWriterH\x00R\n" +
+	"takeWriter\x12L\n" +
+	"\x0erelease_writer\x18\x05 \x01(\v2#.k3sm.shim.v1.ReleaseTerminalWriterH\x00R\rreleaseWriterB\a\n" +
+	"\x05frameJ\x05\bd\x10\x96\x01\"\xfe\x02\n" +
+	"\x13AttachTerminalStart\x12\x1c\n" +
+	"\tcontainer\x18\x01 \x01(\tR\tcontainer\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
+	"\x03uid\x18\x03 \x01(\tR\x03uid\x12#\n" +
+	"\rattachment_id\x18\x04 \x01(\tR\fattachmentId\x12\x18\n" +
+	"\asubject\x18\x05 \x01(\tR\asubject\x12\x1f\n" +
+	"\vallow_input\x18\x06 \x01(\bR\n" +
+	"allowInput\x127\n" +
+	"\x05claim\x18\a \x01(\x0e2!.k3sm.shim.v1.TerminalWriterClaimR\x05claim\x121\n" +
+	"\x04size\x18\b \x01(\v2\x1d.k3sm.runtime.v1.TerminalSizeR\x04size\x12(\n" +
+	"\rresume_offset\x18\t \x01(\x04H\x00R\fresumeOffset\x88\x01\x01\x12\x14\n" +
+	"\x05label\x18\n" +
+	" \x01(\tR\x05labelB\x10\n" +
+	"\x0e_resume_offsetJ\x05\bd\x10\x96\x01\"e\n" +
+	"\rTerminalInput\x12\x1a\n" +
+	"\bsequence\x18\x01 \x01(\x04R\bsequence\x12\x1d\n" +
+	"\n" +
+	"age_millis\x18\x02 \x01(\rR\tageMillis\x12\x12\n" +
+	"\x04data\x18\x03 \x01(\fR\x04dataJ\x05\bd\x10\x96\x01\"\x1b\n" +
+	"\x12TakeTerminalWriterJ\x05\bd\x10\x96\x01\"\x1e\n" +
+	"\x15ReleaseTerminalWriterJ\x05\bd\x10\x96\x01\"\xb5\x04\n" +
+	"\x16AttachTerminalResponse\x12<\n" +
+	"\battached\x18\x01 \x01(\v2\x1e.k3sm.shim.v1.TerminalAttachedH\x00R\battached\x126\n" +
+	"\x06output\x18\x02 \x01(\v2\x1c.k3sm.shim.v1.TerminalOutputH\x00R\x06output\x12-\n" +
+	"\x03gap\x18\x03 \x01(\v2\x19.k3sm.shim.v1.TerminalGapH\x00R\x03gap\x126\n" +
+	"\x06writer\x18\x04 \x01(\v2\x1c.k3sm.shim.v1.TerminalViewerH\x00R\x06writer\x12=\n" +
+	"\tinput_ack\x18\x05 \x01(\v2\x1e.k3sm.shim.v1.TerminalInputAckH\x00R\binputAck\x12I\n" +
+	"\rinput_refused\x18\x06 \x01(\v2\".k3sm.shim.v1.TerminalInputRefusedH\x00R\finputRefused\x129\n" +
+	"\aresized\x18\a \x01(\v2\x1d.k3sm.runtime.v1.TerminalSizeH\x00R\aresized\x12.\n" +
+	"\x04exit\x18\b \x01(\v2\x18.k3sm.shim.v1.ExitStatusH\x00R\x04exit\x129\n" +
+	"\aviewers\x18\t \x01(\v2\x1d.k3sm.shim.v1.TerminalViewersH\x00R\aviewersB\a\n" +
+	"\x05frameJ\x05\bd\x10\x96\x01\"\x97\x01\n" +
+	"\x10TerminalAttached\x124\n" +
+	"\x06status\x18\x01 \x01(\v2\x1c.k3sm.shim.v1.TerminalStatusR\x06status\x12\x16\n" +
+	"\x06offset\x18\x02 \x01(\x04R\x06offset\x12.\n" +
+	"\x13last_input_sequence\x18\x03 \x01(\x04R\x11lastInputSequenceJ\x05\bd\x10\x96\x01\"C\n" +
+	"\x0eTerminalOutput\x12\x16\n" +
+	"\x06offset\x18\x01 \x01(\x04R\x06offset\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04dataJ\x05\bd\x10\x96\x01\"8\n" +
+	"\vTerminalGap\x12\x12\n" +
+	"\x04from\x18\x01 \x01(\x04R\x04from\x12\x0e\n" +
+	"\x02to\x18\x02 \x01(\x04R\x02toJ\x05\bd\x10\x96\x01\"l\n" +
+	"\x0eTerminalViewer\x12#\n" +
+	"\rattachment_id\x18\x01 \x01(\tR\fattachmentId\x12\x18\n" +
+	"\asubject\x18\x02 \x01(\tR\asubject\x12\x14\n" +
+	"\x05label\x18\x03 \x01(\tR\x05labelJ\x05\bd\x10\x96\x01\"P\n" +
+	"\x0fTerminalViewers\x126\n" +
+	"\aviewers\x18\x01 \x03(\v2\x1c.k3sm.shim.v1.TerminalViewerR\aviewersJ\x05\bd\x10\x96\x01\"5\n" +
+	"\x10TerminalInputAck\x12\x1a\n" +
+	"\bsequence\x18\x01 \x01(\x04R\bsequenceJ\x05\bd\x10\x96\x01\"\x8a\x01\n" +
+	"\x14TerminalInputRefused\x12\x1a\n" +
+	"\bsequence\x18\x01 \x01(\x04R\bsequence\x125\n" +
+	"\x06reason\x18\x02 \x01(\x0e2\x1d.k3sm.shim.v1.TerminalRefusalR\x06reason\x12\x18\n" +
+	"\awritten\x18\x03 \x01(\rR\awrittenJ\x05\bd\x10\x96\x01\"_\n" +
+	"\x12EndTerminalRequest\x12\x1c\n" +
+	"\tcontainer\x18\x01 \x01(\tR\tcontainer\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
+	"\x03uid\x18\x03 \x01(\tR\x03uidJ\x05\bd\x10\x96\x01\"R\n" +
+	"\x13EndTerminalResponse\x124\n" +
+	"\x06status\x18\x01 \x01(\v2\x1c.k3sm.shim.v1.TerminalStatusR\x06statusJ\x05\bd\x10\x96\x01*\x7f\n" +
+	"\x13TerminalWriterClaim\x12%\n" +
+	"!TERMINAL_WRITER_CLAIM_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dTERMINAL_WRITER_CLAIM_IF_FREE\x10\x01\x12\x1e\n" +
+	"\x1aTERMINAL_WRITER_CLAIM_TAKE\x10\x02*\xb1\x01\n" +
+	"\x0fTerminalRefusal\x12 \n" +
+	"\x1cTERMINAL_REFUSAL_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cTERMINAL_REFUSAL_WRITER_HELD\x10\x01\x12\"\n" +
+	"\x1eTERMINAL_REFUSAL_NOT_PERMITTED\x10\x02\x12\x1a\n" +
+	"\x16TERMINAL_REFUSAL_STALE\x10\x03\x12\x1a\n" +
+	"\x16TERMINAL_REFUSAL_ENDED\x10\x042\x86\x05\n" +
 	"\rContainerShim\x12C\n" +
 	"\x06Status\x12\x1b.k3sm.shim.v1.StatusRequest\x1a\x1c.k3sm.shim.v1.StatusResponse\x12G\n" +
 	"\x04Exec\x12\x1c.k3sm.runtime.v1.ExecRequest\x1a\x1d.k3sm.runtime.v1.ExecResponse(\x010\x01\x12H\n" +
 	"\x06Follow\x12\x1b.k3sm.shim.v1.FollowRequest\x1a\x1f.k3sm.runtime.v1.AttachResponse0\x01\x12C\n" +
 	"\x06Signal\x12\x1b.k3sm.shim.v1.SignalRequest\x1a\x1c.k3sm.shim.v1.SignalResponse\x12L\n" +
-	"\tReopenLog\x12\x1e.k3sm.shim.v1.ReopenLogRequest\x1a\x1f.k3sm.shim.v1.ReopenLogResponseB\x8c\x01\n" +
+	"\tReopenLog\x12\x1e.k3sm.shim.v1.ReopenLogRequest\x1a\x1f.k3sm.shim.v1.ReopenLogResponse\x12U\n" +
+	"\fOpenTerminal\x12!.k3sm.shim.v1.OpenTerminalRequest\x1a\".k3sm.shim.v1.OpenTerminalResponse\x12_\n" +
+	"\x0eAttachTerminal\x12#.k3sm.shim.v1.AttachTerminalRequest\x1a$.k3sm.shim.v1.AttachTerminalResponse(\x010\x01\x12R\n" +
+	"\vEndTerminal\x12 .k3sm.shim.v1.EndTerminalRequest\x1a!.k3sm.shim.v1.EndTerminalResponseB\x8c\x01\n" +
 	"\x10com.k3sm.shim.v1B\tShimProtoP\x01Z\x1bk3sm.io/apis/shim/v1;shimv1\xa2\x02\x03KSX\xaa\x02\fK3sm.Shim.V1\xca\x02\fK3sm\\Shim\\V1\xe2\x02\x18K3sm\\Shim\\V1\\GPBMetadata\xea\x02\x0eK3sm::Shim::V1b\x06proto3"
 
 var (
@@ -570,39 +2264,98 @@ func file_shim_v1_shim_proto_rawDescGZIP() []byte {
 	return file_shim_v1_shim_proto_rawDescData
 }
 
-var file_shim_v1_shim_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_shim_v1_shim_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_shim_v1_shim_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_shim_v1_shim_proto_goTypes = []any{
-	(*ExitStatus)(nil),            // 0: k3sm.shim.v1.ExitStatus
-	(*StatusRequest)(nil),         // 1: k3sm.shim.v1.StatusRequest
-	(*StatusResponse)(nil),        // 2: k3sm.shim.v1.StatusResponse
-	(*FollowRequest)(nil),         // 3: k3sm.shim.v1.FollowRequest
-	(*SignalRequest)(nil),         // 4: k3sm.shim.v1.SignalRequest
-	(*SignalResponse)(nil),        // 5: k3sm.shim.v1.SignalResponse
-	(*ReopenLogRequest)(nil),      // 6: k3sm.shim.v1.ReopenLogRequest
-	(*ReopenLogResponse)(nil),     // 7: k3sm.shim.v1.ReopenLogResponse
-	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
-	(*v1.ExecRequest)(nil),        // 9: k3sm.runtime.v1.ExecRequest
-	(*v1.ExecResponse)(nil),       // 10: k3sm.runtime.v1.ExecResponse
-	(*v1.AttachResponse)(nil),     // 11: k3sm.runtime.v1.AttachResponse
+	(TerminalWriterClaim)(0),       // 0: k3sm.shim.v1.TerminalWriterClaim
+	(TerminalRefusal)(0),           // 1: k3sm.shim.v1.TerminalRefusal
+	(*ExitStatus)(nil),             // 2: k3sm.shim.v1.ExitStatus
+	(*StatusRequest)(nil),          // 3: k3sm.shim.v1.StatusRequest
+	(*StatusResponse)(nil),         // 4: k3sm.shim.v1.StatusResponse
+	(*FollowRequest)(nil),          // 5: k3sm.shim.v1.FollowRequest
+	(*SignalRequest)(nil),          // 6: k3sm.shim.v1.SignalRequest
+	(*SignalResponse)(nil),         // 7: k3sm.shim.v1.SignalResponse
+	(*ReopenLogRequest)(nil),       // 8: k3sm.shim.v1.ReopenLogRequest
+	(*ReopenLogResponse)(nil),      // 9: k3sm.shim.v1.ReopenLogResponse
+	(*TerminalStatus)(nil),         // 10: k3sm.shim.v1.TerminalStatus
+	(*OpenTerminalRequest)(nil),    // 11: k3sm.shim.v1.OpenTerminalRequest
+	(*OpenTerminalResponse)(nil),   // 12: k3sm.shim.v1.OpenTerminalResponse
+	(*AttachTerminalRequest)(nil),  // 13: k3sm.shim.v1.AttachTerminalRequest
+	(*AttachTerminalStart)(nil),    // 14: k3sm.shim.v1.AttachTerminalStart
+	(*TerminalInput)(nil),          // 15: k3sm.shim.v1.TerminalInput
+	(*TakeTerminalWriter)(nil),     // 16: k3sm.shim.v1.TakeTerminalWriter
+	(*ReleaseTerminalWriter)(nil),  // 17: k3sm.shim.v1.ReleaseTerminalWriter
+	(*AttachTerminalResponse)(nil), // 18: k3sm.shim.v1.AttachTerminalResponse
+	(*TerminalAttached)(nil),       // 19: k3sm.shim.v1.TerminalAttached
+	(*TerminalOutput)(nil),         // 20: k3sm.shim.v1.TerminalOutput
+	(*TerminalGap)(nil),            // 21: k3sm.shim.v1.TerminalGap
+	(*TerminalViewer)(nil),         // 22: k3sm.shim.v1.TerminalViewer
+	(*TerminalViewers)(nil),        // 23: k3sm.shim.v1.TerminalViewers
+	(*TerminalInputAck)(nil),       // 24: k3sm.shim.v1.TerminalInputAck
+	(*TerminalInputRefused)(nil),   // 25: k3sm.shim.v1.TerminalInputRefused
+	(*EndTerminalRequest)(nil),     // 26: k3sm.shim.v1.EndTerminalRequest
+	(*EndTerminalResponse)(nil),    // 27: k3sm.shim.v1.EndTerminalResponse
+	(*timestamppb.Timestamp)(nil),  // 28: google.protobuf.Timestamp
+	(*v1.TerminalSize)(nil),        // 29: k3sm.runtime.v1.TerminalSize
+	(*durationpb.Duration)(nil),    // 30: google.protobuf.Duration
+	(*v1.ExecRequest)(nil),         // 31: k3sm.runtime.v1.ExecRequest
+	(*v1.ExecResponse)(nil),        // 32: k3sm.runtime.v1.ExecResponse
+	(*v1.AttachResponse)(nil),      // 33: k3sm.runtime.v1.AttachResponse
 }
 var file_shim_v1_shim_proto_depIdxs = []int32{
-	8,  // 0: k3sm.shim.v1.ExitStatus.finished_at:type_name -> google.protobuf.Timestamp
-	0,  // 1: k3sm.shim.v1.StatusResponse.exit:type_name -> k3sm.shim.v1.ExitStatus
-	1,  // 2: k3sm.shim.v1.ContainerShim.Status:input_type -> k3sm.shim.v1.StatusRequest
-	9,  // 3: k3sm.shim.v1.ContainerShim.Exec:input_type -> k3sm.runtime.v1.ExecRequest
-	3,  // 4: k3sm.shim.v1.ContainerShim.Follow:input_type -> k3sm.shim.v1.FollowRequest
-	4,  // 5: k3sm.shim.v1.ContainerShim.Signal:input_type -> k3sm.shim.v1.SignalRequest
-	6,  // 6: k3sm.shim.v1.ContainerShim.ReopenLog:input_type -> k3sm.shim.v1.ReopenLogRequest
-	2,  // 7: k3sm.shim.v1.ContainerShim.Status:output_type -> k3sm.shim.v1.StatusResponse
-	10, // 8: k3sm.shim.v1.ContainerShim.Exec:output_type -> k3sm.runtime.v1.ExecResponse
-	11, // 9: k3sm.shim.v1.ContainerShim.Follow:output_type -> k3sm.runtime.v1.AttachResponse
-	5,  // 10: k3sm.shim.v1.ContainerShim.Signal:output_type -> k3sm.shim.v1.SignalResponse
-	7,  // 11: k3sm.shim.v1.ContainerShim.ReopenLog:output_type -> k3sm.shim.v1.ReopenLogResponse
-	7,  // [7:12] is the sub-list for method output_type
-	2,  // [2:7] is the sub-list for method input_type
-	2,  // [2:2] is the sub-list for extension type_name
-	2,  // [2:2] is the sub-list for extension extendee
-	0,  // [0:2] is the sub-list for field type_name
+	28, // 0: k3sm.shim.v1.ExitStatus.finished_at:type_name -> google.protobuf.Timestamp
+	2,  // 1: k3sm.shim.v1.StatusResponse.exit:type_name -> k3sm.shim.v1.ExitStatus
+	10, // 2: k3sm.shim.v1.StatusResponse.terminals:type_name -> k3sm.shim.v1.TerminalStatus
+	28, // 3: k3sm.shim.v1.TerminalStatus.created_at:type_name -> google.protobuf.Timestamp
+	29, // 4: k3sm.shim.v1.TerminalStatus.size:type_name -> k3sm.runtime.v1.TerminalSize
+	22, // 5: k3sm.shim.v1.TerminalStatus.writer:type_name -> k3sm.shim.v1.TerminalViewer
+	30, // 6: k3sm.shim.v1.TerminalStatus.idle_ttl:type_name -> google.protobuf.Duration
+	2,  // 7: k3sm.shim.v1.TerminalStatus.exit:type_name -> k3sm.shim.v1.ExitStatus
+	29, // 8: k3sm.shim.v1.OpenTerminalRequest.size:type_name -> k3sm.runtime.v1.TerminalSize
+	30, // 9: k3sm.shim.v1.OpenTerminalRequest.idle_ttl:type_name -> google.protobuf.Duration
+	30, // 10: k3sm.shim.v1.OpenTerminalRequest.exit_ttl:type_name -> google.protobuf.Duration
+	10, // 11: k3sm.shim.v1.OpenTerminalResponse.status:type_name -> k3sm.shim.v1.TerminalStatus
+	14, // 12: k3sm.shim.v1.AttachTerminalRequest.start:type_name -> k3sm.shim.v1.AttachTerminalStart
+	15, // 13: k3sm.shim.v1.AttachTerminalRequest.input:type_name -> k3sm.shim.v1.TerminalInput
+	29, // 14: k3sm.shim.v1.AttachTerminalRequest.resize:type_name -> k3sm.runtime.v1.TerminalSize
+	16, // 15: k3sm.shim.v1.AttachTerminalRequest.take_writer:type_name -> k3sm.shim.v1.TakeTerminalWriter
+	17, // 16: k3sm.shim.v1.AttachTerminalRequest.release_writer:type_name -> k3sm.shim.v1.ReleaseTerminalWriter
+	0,  // 17: k3sm.shim.v1.AttachTerminalStart.claim:type_name -> k3sm.shim.v1.TerminalWriterClaim
+	29, // 18: k3sm.shim.v1.AttachTerminalStart.size:type_name -> k3sm.runtime.v1.TerminalSize
+	19, // 19: k3sm.shim.v1.AttachTerminalResponse.attached:type_name -> k3sm.shim.v1.TerminalAttached
+	20, // 20: k3sm.shim.v1.AttachTerminalResponse.output:type_name -> k3sm.shim.v1.TerminalOutput
+	21, // 21: k3sm.shim.v1.AttachTerminalResponse.gap:type_name -> k3sm.shim.v1.TerminalGap
+	22, // 22: k3sm.shim.v1.AttachTerminalResponse.writer:type_name -> k3sm.shim.v1.TerminalViewer
+	24, // 23: k3sm.shim.v1.AttachTerminalResponse.input_ack:type_name -> k3sm.shim.v1.TerminalInputAck
+	25, // 24: k3sm.shim.v1.AttachTerminalResponse.input_refused:type_name -> k3sm.shim.v1.TerminalInputRefused
+	29, // 25: k3sm.shim.v1.AttachTerminalResponse.resized:type_name -> k3sm.runtime.v1.TerminalSize
+	2,  // 26: k3sm.shim.v1.AttachTerminalResponse.exit:type_name -> k3sm.shim.v1.ExitStatus
+	23, // 27: k3sm.shim.v1.AttachTerminalResponse.viewers:type_name -> k3sm.shim.v1.TerminalViewers
+	10, // 28: k3sm.shim.v1.TerminalAttached.status:type_name -> k3sm.shim.v1.TerminalStatus
+	22, // 29: k3sm.shim.v1.TerminalViewers.viewers:type_name -> k3sm.shim.v1.TerminalViewer
+	1,  // 30: k3sm.shim.v1.TerminalInputRefused.reason:type_name -> k3sm.shim.v1.TerminalRefusal
+	10, // 31: k3sm.shim.v1.EndTerminalResponse.status:type_name -> k3sm.shim.v1.TerminalStatus
+	3,  // 32: k3sm.shim.v1.ContainerShim.Status:input_type -> k3sm.shim.v1.StatusRequest
+	31, // 33: k3sm.shim.v1.ContainerShim.Exec:input_type -> k3sm.runtime.v1.ExecRequest
+	5,  // 34: k3sm.shim.v1.ContainerShim.Follow:input_type -> k3sm.shim.v1.FollowRequest
+	6,  // 35: k3sm.shim.v1.ContainerShim.Signal:input_type -> k3sm.shim.v1.SignalRequest
+	8,  // 36: k3sm.shim.v1.ContainerShim.ReopenLog:input_type -> k3sm.shim.v1.ReopenLogRequest
+	11, // 37: k3sm.shim.v1.ContainerShim.OpenTerminal:input_type -> k3sm.shim.v1.OpenTerminalRequest
+	13, // 38: k3sm.shim.v1.ContainerShim.AttachTerminal:input_type -> k3sm.shim.v1.AttachTerminalRequest
+	26, // 39: k3sm.shim.v1.ContainerShim.EndTerminal:input_type -> k3sm.shim.v1.EndTerminalRequest
+	4,  // 40: k3sm.shim.v1.ContainerShim.Status:output_type -> k3sm.shim.v1.StatusResponse
+	32, // 41: k3sm.shim.v1.ContainerShim.Exec:output_type -> k3sm.runtime.v1.ExecResponse
+	33, // 42: k3sm.shim.v1.ContainerShim.Follow:output_type -> k3sm.runtime.v1.AttachResponse
+	7,  // 43: k3sm.shim.v1.ContainerShim.Signal:output_type -> k3sm.shim.v1.SignalResponse
+	9,  // 44: k3sm.shim.v1.ContainerShim.ReopenLog:output_type -> k3sm.shim.v1.ReopenLogResponse
+	12, // 45: k3sm.shim.v1.ContainerShim.OpenTerminal:output_type -> k3sm.shim.v1.OpenTerminalResponse
+	18, // 46: k3sm.shim.v1.ContainerShim.AttachTerminal:output_type -> k3sm.shim.v1.AttachTerminalResponse
+	27, // 47: k3sm.shim.v1.ContainerShim.EndTerminal:output_type -> k3sm.shim.v1.EndTerminalResponse
+	40, // [40:48] is the sub-list for method output_type
+	32, // [32:40] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_shim_v1_shim_proto_init() }
@@ -610,18 +2363,38 @@ func file_shim_v1_shim_proto_init() {
 	if File_shim_v1_shim_proto != nil {
 		return
 	}
+	file_shim_v1_shim_proto_msgTypes[11].OneofWrappers = []any{
+		(*AttachTerminalRequest_Start)(nil),
+		(*AttachTerminalRequest_Input)(nil),
+		(*AttachTerminalRequest_Resize)(nil),
+		(*AttachTerminalRequest_TakeWriter)(nil),
+		(*AttachTerminalRequest_ReleaseWriter)(nil),
+	}
+	file_shim_v1_shim_proto_msgTypes[12].OneofWrappers = []any{}
+	file_shim_v1_shim_proto_msgTypes[16].OneofWrappers = []any{
+		(*AttachTerminalResponse_Attached)(nil),
+		(*AttachTerminalResponse_Output)(nil),
+		(*AttachTerminalResponse_Gap)(nil),
+		(*AttachTerminalResponse_Writer)(nil),
+		(*AttachTerminalResponse_InputAck)(nil),
+		(*AttachTerminalResponse_InputRefused)(nil),
+		(*AttachTerminalResponse_Resized)(nil),
+		(*AttachTerminalResponse_Exit)(nil),
+		(*AttachTerminalResponse_Viewers)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shim_v1_shim_proto_rawDesc), len(file_shim_v1_shim_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   8,
+			NumEnums:      2,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_shim_v1_shim_proto_goTypes,
 		DependencyIndexes: file_shim_v1_shim_proto_depIdxs,
+		EnumInfos:         file_shim_v1_shim_proto_enumTypes,
 		MessageInfos:      file_shim_v1_shim_proto_msgTypes,
 	}.Build()
 	File_shim_v1_shim_proto = out.File

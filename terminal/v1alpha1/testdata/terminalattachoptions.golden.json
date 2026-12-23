@@ -1,0 +1,12 @@
+{
+  "kind": "TerminalAttachOptions",
+  "apiVersion": "terminal.k3sm.io/v1alpha1",
+  "attachmentID": "a-1",
+  "input": true,
+  "label": "laptop",
+  "writerClaim": "IfFree",
+  "sessionUID": "u-1",
+  "resumeOffset": 4096,
+  "columns": 120,
+  "rows": 40
+}
