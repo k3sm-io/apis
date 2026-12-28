@@ -675,6 +675,245 @@ func (FailureReason) EnumDescriptor() ([]byte, []int) {
 	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{9}
 }
 
+// SessionPhase is a session's place in its life.
+type SessionPhase int32
+
+const (
+	SessionPhase_SESSION_PHASE_UNSPECIFIED SessionPhase = 0
+	SessionPhase_SESSION_PHASE_RUNNING     SessionPhase = 1
+	// SESSION_PHASE_ENDED: the session is over and readable until exit_ttl passes.
+	SessionPhase_SESSION_PHASE_ENDED SessionPhase = 2
+)
+
+// Enum value maps for SessionPhase.
+var (
+	SessionPhase_name = map[int32]string{
+		0: "SESSION_PHASE_UNSPECIFIED",
+		1: "SESSION_PHASE_RUNNING",
+		2: "SESSION_PHASE_ENDED",
+	}
+	SessionPhase_value = map[string]int32{
+		"SESSION_PHASE_UNSPECIFIED": 0,
+		"SESSION_PHASE_RUNNING":     1,
+		"SESSION_PHASE_ENDED":       2,
+	}
+)
+
+func (x SessionPhase) Enum() *SessionPhase {
+	p := new(SessionPhase)
+	*p = x
+	return p
+}
+
+func (x SessionPhase) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SessionPhase) Descriptor() protoreflect.EnumDescriptor {
+	return file_runtime_v1_runtime_proto_enumTypes[10].Descriptor()
+}
+
+func (SessionPhase) Type() protoreflect.EnumType {
+	return &file_runtime_v1_runtime_proto_enumTypes[10]
+}
+
+func (x SessionPhase) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SessionPhase.Descriptor instead.
+func (SessionPhase) EnumDescriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{10}
+}
+
+// SessionEndReason is why a session ended. A session whose shim is gone has no
+// status to carry a reason, so the two ends that cause that have no value here.
+type SessionEndReason int32
+
+const (
+	SessionEndReason_SESSION_END_REASON_UNSPECIFIED SessionEndReason = 0
+	// SESSION_END_REASON_COMMAND_EXITED: the session's own command exited.
+	SessionEndReason_SESSION_END_REASON_COMMAND_EXITED SessionEndReason = 1
+	// SESSION_END_REASON_CONTAINER_EXITED: the container exited.
+	SessionEndReason_SESSION_END_REASON_CONTAINER_EXITED SessionEndReason = 2
+	// SESSION_END_REASON_OOM_KILLED: the pod was killed for its memory use.
+	SessionEndReason_SESSION_END_REASON_OOM_KILLED SessionEndReason = 3
+	// SESSION_END_REASON_DELETED: EndSession, or the pod's deletion.
+	SessionEndReason_SESSION_END_REASON_DELETED SessionEndReason = 4
+	// SESSION_END_REASON_IDLE_TIMEOUT: nobody was attached for idle_ttl.
+	SessionEndReason_SESSION_END_REASON_IDLE_TIMEOUT SessionEndReason = 5
+)
+
+// Enum value maps for SessionEndReason.
+var (
+	SessionEndReason_name = map[int32]string{
+		0: "SESSION_END_REASON_UNSPECIFIED",
+		1: "SESSION_END_REASON_COMMAND_EXITED",
+		2: "SESSION_END_REASON_CONTAINER_EXITED",
+		3: "SESSION_END_REASON_OOM_KILLED",
+		4: "SESSION_END_REASON_DELETED",
+		5: "SESSION_END_REASON_IDLE_TIMEOUT",
+	}
+	SessionEndReason_value = map[string]int32{
+		"SESSION_END_REASON_UNSPECIFIED":      0,
+		"SESSION_END_REASON_COMMAND_EXITED":   1,
+		"SESSION_END_REASON_CONTAINER_EXITED": 2,
+		"SESSION_END_REASON_OOM_KILLED":       3,
+		"SESSION_END_REASON_DELETED":          4,
+		"SESSION_END_REASON_IDLE_TIMEOUT":     5,
+	}
+)
+
+func (x SessionEndReason) Enum() *SessionEndReason {
+	p := new(SessionEndReason)
+	*p = x
+	return p
+}
+
+func (x SessionEndReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SessionEndReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_runtime_v1_runtime_proto_enumTypes[11].Descriptor()
+}
+
+func (SessionEndReason) Type() protoreflect.EnumType {
+	return &file_runtime_v1_runtime_proto_enumTypes[11]
+}
+
+func (x SessionEndReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SessionEndReason.Descriptor instead.
+func (SessionEndReason) EnumDescriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{11}
+}
+
+// SessionSeatClaimMode is how a seat is claimed.
+type SessionSeatClaimMode int32
+
+const (
+	// SESSION_SEAT_CLAIM_MODE_UNSPECIFIED: leave the seat. A client that replaces
+	// its own earlier stream keeps the seat that stream held.
+	SessionSeatClaimMode_SESSION_SEAT_CLAIM_MODE_UNSPECIFIED SessionSeatClaimMode = 0
+	// SESSION_SEAT_CLAIM_MODE_IF_FREE: take it when nobody holds it.
+	SessionSeatClaimMode_SESSION_SEAT_CLAIM_MODE_IF_FREE SessionSeatClaimMode = 1
+	// SESSION_SEAT_CLAIM_MODE_TAKE: take it, from its holder if there is one.
+	SessionSeatClaimMode_SESSION_SEAT_CLAIM_MODE_TAKE SessionSeatClaimMode = 2
+)
+
+// Enum value maps for SessionSeatClaimMode.
+var (
+	SessionSeatClaimMode_name = map[int32]string{
+		0: "SESSION_SEAT_CLAIM_MODE_UNSPECIFIED",
+		1: "SESSION_SEAT_CLAIM_MODE_IF_FREE",
+		2: "SESSION_SEAT_CLAIM_MODE_TAKE",
+	}
+	SessionSeatClaimMode_value = map[string]int32{
+		"SESSION_SEAT_CLAIM_MODE_UNSPECIFIED": 0,
+		"SESSION_SEAT_CLAIM_MODE_IF_FREE":     1,
+		"SESSION_SEAT_CLAIM_MODE_TAKE":        2,
+	}
+)
+
+func (x SessionSeatClaimMode) Enum() *SessionSeatClaimMode {
+	p := new(SessionSeatClaimMode)
+	*p = x
+	return p
+}
+
+func (x SessionSeatClaimMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SessionSeatClaimMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_runtime_v1_runtime_proto_enumTypes[12].Descriptor()
+}
+
+func (SessionSeatClaimMode) Type() protoreflect.EnumType {
+	return &file_runtime_v1_runtime_proto_enumTypes[12]
+}
+
+func (x SessionSeatClaimMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SessionSeatClaimMode.Descriptor instead.
+func (SessionSeatClaimMode) EnumDescriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{12}
+}
+
+// SessionRefusal is why a frame was refused.
+type SessionRefusal int32
+
+const (
+	SessionRefusal_SESSION_REFUSAL_UNSPECIFIED SessionRefusal = 0
+	// SESSION_REFUSAL_SEAT_HELD: the client does not hold the seat it needs.
+	SessionRefusal_SESSION_REFUSAL_SEAT_HELD SessionRefusal = 1
+	// SESSION_REFUSAL_NOT_PERMITTED: the client attached without allow_input.
+	SessionRefusal_SESSION_REFUSAL_NOT_PERMITTED SessionRefusal = 2
+	// SESSION_REFUSAL_STALE: the input passed the kind's input expiry.
+	SessionRefusal_SESSION_REFUSAL_STALE SessionRefusal = 3
+	// SESSION_REFUSAL_ENDED: the session has ended.
+	SessionRefusal_SESSION_REFUSAL_ENDED SessionRefusal = 4
+	// SESSION_REFUSAL_LIMIT: too much input is waiting to be written, or the
+	// session already tracks the input of as many attachments as it can.
+	SessionRefusal_SESSION_REFUSAL_LIMIT SessionRefusal = 5
+	// SESSION_REFUSAL_UNSUPPORTED: the kind does not take this frame.
+	SessionRefusal_SESSION_REFUSAL_UNSUPPORTED SessionRefusal = 6
+)
+
+// Enum value maps for SessionRefusal.
+var (
+	SessionRefusal_name = map[int32]string{
+		0: "SESSION_REFUSAL_UNSPECIFIED",
+		1: "SESSION_REFUSAL_SEAT_HELD",
+		2: "SESSION_REFUSAL_NOT_PERMITTED",
+		3: "SESSION_REFUSAL_STALE",
+		4: "SESSION_REFUSAL_ENDED",
+		5: "SESSION_REFUSAL_LIMIT",
+		6: "SESSION_REFUSAL_UNSUPPORTED",
+	}
+	SessionRefusal_value = map[string]int32{
+		"SESSION_REFUSAL_UNSPECIFIED":   0,
+		"SESSION_REFUSAL_SEAT_HELD":     1,
+		"SESSION_REFUSAL_NOT_PERMITTED": 2,
+		"SESSION_REFUSAL_STALE":         3,
+		"SESSION_REFUSAL_ENDED":         4,
+		"SESSION_REFUSAL_LIMIT":         5,
+		"SESSION_REFUSAL_UNSUPPORTED":   6,
+	}
+)
+
+func (x SessionRefusal) Enum() *SessionRefusal {
+	p := new(SessionRefusal)
+	*p = x
+	return p
+}
+
+func (x SessionRefusal) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SessionRefusal) Descriptor() protoreflect.EnumDescriptor {
+	return file_runtime_v1_runtime_proto_enumTypes[13].Descriptor()
+}
+
+func (SessionRefusal) Type() protoreflect.EnumType {
+	return &file_runtime_v1_runtime_proto_enumTypes[13]
+}
+
+func (x SessionRefusal) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SessionRefusal.Descriptor instead.
+func (SessionRefusal) EnumDescriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{13}
+}
+
 // PodBox is everything the runtime needs to instantiate one pod as a native
 // process group: identity, rootfs, the uid/gid it runs as, its loopback pod
 // IP, and the inputs the SBPL generator turns into a default-deny Seatbelt
@@ -8227,6 +8466,2291 @@ func (x *StopContainerResponse) GetFailureReason() FailureReason {
 	return FailureReason_FAILURE_REASON_UNSPECIFIED
 }
 
+// SessionSubject is an authenticated user.
+type SessionSubject struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	Uid           string                 `protobuf:"bytes,2,opt,name=uid,proto3" json:"uid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionSubject) Reset() {
+	*x = SessionSubject{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[96]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionSubject) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionSubject) ProtoMessage() {}
+
+func (x *SessionSubject) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[96]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionSubject.ProtoReflect.Descriptor instead.
+func (*SessionSubject) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{96}
+}
+
+func (x *SessionSubject) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *SessionSubject) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+// OpenSessionRequest starts a session.
+type OpenSessionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// pod_id is the pod that holds the container.
+	PodId string `protobuf:"bytes,1,opt,name=pod_id,json=podId,proto3" json:"pod_id,omitempty"`
+	// container is the container the session runs in. A kind whose target is the
+	// whole pod still names one: its shim holds the session.
+	Container string `protobuf:"bytes,2,opt,name=container,proto3" json:"container,omitempty"`
+	// name names the session, a DNS label unique within the container.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// replay_bytes bounds the output kept for a later attach; 0 means the default.
+	// Past it the oldest bytes are dropped and counted. A kind with no replay
+	// refuses any other value.
+	ReplayBytes uint64 `protobuf:"varint,4,opt,name=replay_bytes,json=replayBytes,proto3" json:"replay_bytes,omitempty"`
+	// idle_ttl ends the session once no client has been attached for this long;
+	// unset or zero means the default. There is no value for never.
+	IdleTtl *durationpb.Duration `protobuf:"bytes,5,opt,name=idle_ttl,json=idleTtl,proto3" json:"idle_ttl,omitempty"`
+	// exit_ttl is how long an ended session, its last output and its exit status
+	// are kept; unset or zero means the default.
+	ExitTtl *durationpb.Duration `protobuf:"bytes,6,opt,name=exit_ttl,json=exitTtl,proto3" json:"exit_ttl,omitempty"`
+	// presence_required records that data toward the pod needs a proof of user
+	// presence. A server that does not enforce it MUST refuse true.
+	PresenceRequired bool `protobuf:"varint,7,opt,name=presence_required,json=presenceRequired,proto3" json:"presence_required,omitempty"`
+	// opened_by is who created the session, as the API server authenticated them.
+	// It is never copied from a client's request.
+	OpenedBy *SessionSubject `protobuf:"bytes,8,opt,name=opened_by,json=openedBy,proto3" json:"opened_by,omitempty"`
+	// options is the kind and what it needs. Unset is refused with UNIMPLEMENTED.
+	//
+	// Types that are valid to be assigned to Options:
+	//
+	//	*OpenSessionRequest_Terminal
+	Options       isOpenSessionRequest_Options `protobuf_oneof:"options"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenSessionRequest) Reset() {
+	*x = OpenSessionRequest{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[97]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenSessionRequest) ProtoMessage() {}
+
+func (x *OpenSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[97]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenSessionRequest.ProtoReflect.Descriptor instead.
+func (*OpenSessionRequest) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{97}
+}
+
+func (x *OpenSessionRequest) GetPodId() string {
+	if x != nil {
+		return x.PodId
+	}
+	return ""
+}
+
+func (x *OpenSessionRequest) GetContainer() string {
+	if x != nil {
+		return x.Container
+	}
+	return ""
+}
+
+func (x *OpenSessionRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *OpenSessionRequest) GetReplayBytes() uint64 {
+	if x != nil {
+		return x.ReplayBytes
+	}
+	return 0
+}
+
+func (x *OpenSessionRequest) GetIdleTtl() *durationpb.Duration {
+	if x != nil {
+		return x.IdleTtl
+	}
+	return nil
+}
+
+func (x *OpenSessionRequest) GetExitTtl() *durationpb.Duration {
+	if x != nil {
+		return x.ExitTtl
+	}
+	return nil
+}
+
+func (x *OpenSessionRequest) GetPresenceRequired() bool {
+	if x != nil {
+		return x.PresenceRequired
+	}
+	return false
+}
+
+func (x *OpenSessionRequest) GetOpenedBy() *SessionSubject {
+	if x != nil {
+		return x.OpenedBy
+	}
+	return nil
+}
+
+func (x *OpenSessionRequest) GetOptions() isOpenSessionRequest_Options {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+func (x *OpenSessionRequest) GetTerminal() *TerminalOptions {
+	if x != nil {
+		if x, ok := x.Options.(*OpenSessionRequest_Terminal); ok {
+			return x.Terminal
+		}
+	}
+	return nil
+}
+
+type isOpenSessionRequest_Options interface {
+	isOpenSessionRequest_Options()
+}
+
+type OpenSessionRequest_Terminal struct {
+	Terminal *TerminalOptions `protobuf:"bytes,20,opt,name=terminal,proto3,oneof"`
+}
+
+func (*OpenSessionRequest_Terminal) isOpenSessionRequest_Options() {}
+
+// TerminalOptions opens a session of the terminal kind: a command on a pty.
+type TerminalOptions struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// command is the program and its arguments. It runs with the container's
+	// environment and working directory, as an Exec does.
+	Command []string `protobuf:"bytes,1,rep,name=command,proto3" json:"command,omitempty"`
+	// size is the terminal's first size; unset or zero means 80 by 24.
+	Size          *TerminalSize `protobuf:"bytes,2,opt,name=size,proto3" json:"size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalOptions) Reset() {
+	*x = TerminalOptions{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[98]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalOptions) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalOptions) ProtoMessage() {}
+
+func (x *TerminalOptions) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[98]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalOptions.ProtoReflect.Descriptor instead.
+func (*TerminalOptions) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{98}
+}
+
+func (x *TerminalOptions) GetCommand() []string {
+	if x != nil {
+		return x.Command
+	}
+	return nil
+}
+
+func (x *TerminalOptions) GetSize() *TerminalSize {
+	if x != nil {
+		return x.Size
+	}
+	return nil
+}
+
+// OpenSessionResponse reports the started session.
+type OpenSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *SessionStatus         `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenSessionResponse) Reset() {
+	*x = OpenSessionResponse{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[99]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenSessionResponse) ProtoMessage() {}
+
+func (x *OpenSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[99]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenSessionResponse.ProtoReflect.Descriptor instead.
+func (*OpenSessionResponse) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{99}
+}
+
+func (x *OpenSessionResponse) GetStatus() *SessionStatus {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+// SessionStatus describes one session completely: a server that keeps nothing
+// rebuilds the public object from it and the name of the node.
+type SessionStatus struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// name, pod_id and container are as in OpenSessionRequest.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// uid identifies this instance of the name. An offset is only meaningful
+	// together with the uid it was read under.
+	Uid       string `protobuf:"bytes,2,opt,name=uid,proto3" json:"uid,omitempty"`
+	PodId     string `protobuf:"bytes,3,opt,name=pod_id,json=podId,proto3" json:"pod_id,omitempty"`
+	Container string `protobuf:"bytes,4,opt,name=container,proto3" json:"container,omitempty"`
+	// created_at is when the session was opened.
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// opened_by, replay_bytes, idle_ttl and presence_required are as in
+	// OpenSessionRequest, with the defaults filled in.
+	OpenedBy         *SessionSubject      `protobuf:"bytes,6,opt,name=opened_by,json=openedBy,proto3" json:"opened_by,omitempty"`
+	ReplayBytes      uint64               `protobuf:"varint,7,opt,name=replay_bytes,json=replayBytes,proto3" json:"replay_bytes,omitempty"`
+	IdleTtl          *durationpb.Duration `protobuf:"bytes,8,opt,name=idle_ttl,json=idleTtl,proto3" json:"idle_ttl,omitempty"`
+	PresenceRequired bool                 `protobuf:"varint,9,opt,name=presence_required,json=presenceRequired,proto3" json:"presence_required,omitempty"`
+	Phase            SessionPhase         `protobuf:"varint,10,opt,name=phase,proto3,enum=k3sm.runtime.v1.SessionPhase" json:"phase,omitempty"`
+	// end_reason is set iff the session has ended, for every kind.
+	EndReason SessionEndReason `protobuf:"varint,11,opt,name=end_reason,json=endReason,proto3,enum=k3sm.runtime.v1.SessionEndReason" json:"end_reason,omitempty"`
+	// exit is set iff the session has ended and its kind has an exit status.
+	Exit *SessionExit `protobuf:"bytes,12,opt,name=exit,proto3" json:"exit,omitempty"`
+	// attachments is the number of attached clients.
+	Attachments uint32 `protobuf:"varint,13,opt,name=attachments,proto3" json:"attachments,omitempty"`
+	// last_attached_at is when a client was last attached; unset if none ever was.
+	LastAttachedAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=last_attached_at,json=lastAttachedAt,proto3" json:"last_attached_at,omitempty"`
+	// seats is every seat the kind has, a free one without a holder.
+	Seats []*SessionSeat `protobuf:"bytes,15,rep,name=seats,proto3" json:"seats,omitempty"`
+	// next_offset is the offset the next output byte will have, the number of
+	// bytes the session has written. Offsets count output bytes from 0.
+	NextOffset uint64 `protobuf:"varint,16,opt,name=next_offset,json=nextOffset,proto3" json:"next_offset,omitempty"`
+	// replay_bytes_held is the output the replay buffer holds now, the bytes just
+	// before next_offset.
+	ReplayBytesHeld uint64 `protobuf:"varint,17,opt,name=replay_bytes_held,json=replayBytesHeld,proto3" json:"replay_bytes_held,omitempty"`
+	// bytes_dropped is the output the replay buffer has dropped.
+	BytesDropped uint64 `protobuf:"varint,18,opt,name=bytes_dropped,json=bytesDropped,proto3" json:"bytes_dropped,omitempty"`
+	// gaps is how many gaps clients were told of.
+	Gaps uint64 `protobuf:"varint,19,opt,name=gaps,proto3" json:"gaps,omitempty"`
+	// frames_refused is the input answered refused.
+	FramesRefused uint64 `protobuf:"varint,20,opt,name=frames_refused,json=framesRefused,proto3" json:"frames_refused,omitempty"`
+	// frames_unknown is the frames dropped because the reader did not know them.
+	FramesUnknown uint64 `protobuf:"varint,21,opt,name=frames_unknown,json=framesUnknown,proto3" json:"frames_unknown,omitempty"`
+	// pid is the session leader's pid, and its process group's id; 0 for a kind
+	// that runs no process.
+	Pid int32 `protobuf:"varint,22,opt,name=pid,proto3" json:"pid,omitempty"`
+	// start_unix_nano is the leader's start time, in Unix nanoseconds; with pid it
+	// identifies the leader across pid reuse.
+	StartUnixNano int64 `protobuf:"varint,23,opt,name=start_unix_nano,json=startUnixNano,proto3" json:"start_unix_nano,omitempty"`
+	// detail is the kind and what it reports. A reader that finds it unset does not
+	// know the kind and still uses the rest.
+	//
+	// Types that are valid to be assigned to Detail:
+	//
+	//	*SessionStatus_Terminal
+	Detail        isSessionStatus_Detail `protobuf_oneof:"detail"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionStatus) Reset() {
+	*x = SessionStatus{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[100]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionStatus) ProtoMessage() {}
+
+func (x *SessionStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[100]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionStatus.ProtoReflect.Descriptor instead.
+func (*SessionStatus) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{100}
+}
+
+func (x *SessionStatus) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SessionStatus) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+func (x *SessionStatus) GetPodId() string {
+	if x != nil {
+		return x.PodId
+	}
+	return ""
+}
+
+func (x *SessionStatus) GetContainer() string {
+	if x != nil {
+		return x.Container
+	}
+	return ""
+}
+
+func (x *SessionStatus) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *SessionStatus) GetOpenedBy() *SessionSubject {
+	if x != nil {
+		return x.OpenedBy
+	}
+	return nil
+}
+
+func (x *SessionStatus) GetReplayBytes() uint64 {
+	if x != nil {
+		return x.ReplayBytes
+	}
+	return 0
+}
+
+func (x *SessionStatus) GetIdleTtl() *durationpb.Duration {
+	if x != nil {
+		return x.IdleTtl
+	}
+	return nil
+}
+
+func (x *SessionStatus) GetPresenceRequired() bool {
+	if x != nil {
+		return x.PresenceRequired
+	}
+	return false
+}
+
+func (x *SessionStatus) GetPhase() SessionPhase {
+	if x != nil {
+		return x.Phase
+	}
+	return SessionPhase_SESSION_PHASE_UNSPECIFIED
+}
+
+func (x *SessionStatus) GetEndReason() SessionEndReason {
+	if x != nil {
+		return x.EndReason
+	}
+	return SessionEndReason_SESSION_END_REASON_UNSPECIFIED
+}
+
+func (x *SessionStatus) GetExit() *SessionExit {
+	if x != nil {
+		return x.Exit
+	}
+	return nil
+}
+
+func (x *SessionStatus) GetAttachments() uint32 {
+	if x != nil {
+		return x.Attachments
+	}
+	return 0
+}
+
+func (x *SessionStatus) GetLastAttachedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastAttachedAt
+	}
+	return nil
+}
+
+func (x *SessionStatus) GetSeats() []*SessionSeat {
+	if x != nil {
+		return x.Seats
+	}
+	return nil
+}
+
+func (x *SessionStatus) GetNextOffset() uint64 {
+	if x != nil {
+		return x.NextOffset
+	}
+	return 0
+}
+
+func (x *SessionStatus) GetReplayBytesHeld() uint64 {
+	if x != nil {
+		return x.ReplayBytesHeld
+	}
+	return 0
+}
+
+func (x *SessionStatus) GetBytesDropped() uint64 {
+	if x != nil {
+		return x.BytesDropped
+	}
+	return 0
+}
+
+func (x *SessionStatus) GetGaps() uint64 {
+	if x != nil {
+		return x.Gaps
+	}
+	return 0
+}
+
+func (x *SessionStatus) GetFramesRefused() uint64 {
+	if x != nil {
+		return x.FramesRefused
+	}
+	return 0
+}
+
+func (x *SessionStatus) GetFramesUnknown() uint64 {
+	if x != nil {
+		return x.FramesUnknown
+	}
+	return 0
+}
+
+func (x *SessionStatus) GetPid() int32 {
+	if x != nil {
+		return x.Pid
+	}
+	return 0
+}
+
+func (x *SessionStatus) GetStartUnixNano() int64 {
+	if x != nil {
+		return x.StartUnixNano
+	}
+	return 0
+}
+
+func (x *SessionStatus) GetDetail() isSessionStatus_Detail {
+	if x != nil {
+		return x.Detail
+	}
+	return nil
+}
+
+func (x *SessionStatus) GetTerminal() *TerminalDetail {
+	if x != nil {
+		if x, ok := x.Detail.(*SessionStatus_Terminal); ok {
+			return x.Terminal
+		}
+	}
+	return nil
+}
+
+type isSessionStatus_Detail interface {
+	isSessionStatus_Detail()
+}
+
+type SessionStatus_Terminal struct {
+	Terminal *TerminalDetail `protobuf:"bytes,40,opt,name=terminal,proto3,oneof"`
+}
+
+func (*SessionStatus_Terminal) isSessionStatus_Detail() {}
+
+// TerminalDetail is the terminal kind's part of a SessionStatus.
+type TerminalDetail struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// options is what the session was opened with.
+	Options *TerminalOptions `protobuf:"bytes,1,opt,name=options,proto3" json:"options,omitempty"`
+	// size is the terminal's current size.
+	Size          *TerminalSize `protobuf:"bytes,2,opt,name=size,proto3" json:"size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalDetail) Reset() {
+	*x = TerminalDetail{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[101]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalDetail) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalDetail) ProtoMessage() {}
+
+func (x *TerminalDetail) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[101]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalDetail.ProtoReflect.Descriptor instead.
+func (*TerminalDetail) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{101}
+}
+
+func (x *TerminalDetail) GetOptions() *TerminalOptions {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+func (x *TerminalDetail) GetSize() *TerminalSize {
+	if x != nil {
+		return x.Size
+	}
+	return nil
+}
+
+// SessionExit is the exit status of a session's command.
+type SessionExit struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// exit_code is the exit code when the command exited normally (signal == 0).
+	ExitCode int32 `protobuf:"varint,1,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
+	// signal is the number of the signal that ended the command; 0 means it exited
+	// normally and exit_code is authoritative.
+	Signal int32 `protobuf:"varint,2,opt,name=signal,proto3" json:"signal,omitempty"`
+	// finished_at is when the exit was observed.
+	FinishedAt    *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=finished_at,json=finishedAt,proto3" json:"finished_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionExit) Reset() {
+	*x = SessionExit{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[102]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionExit) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionExit) ProtoMessage() {}
+
+func (x *SessionExit) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[102]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionExit.ProtoReflect.Descriptor instead.
+func (*SessionExit) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{102}
+}
+
+func (x *SessionExit) GetExitCode() int32 {
+	if x != nil {
+		return x.ExitCode
+	}
+	return 0
+}
+
+func (x *SessionExit) GetSignal() int32 {
+	if x != nil {
+		return x.Signal
+	}
+	return 0
+}
+
+func (x *SessionExit) GetFinishedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.FinishedAt
+	}
+	return nil
+}
+
+// SessionAttachment names one attached client. An attachment is keyed on its
+// subject and its attachment_id together: the same id under another subject is
+// another attachment.
+type SessionAttachment struct {
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	AttachmentId string                 `protobuf:"bytes,1,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
+	Subject      *SessionSubject        `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
+	// label is chosen by the client and not verified.
+	Label         string `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionAttachment) Reset() {
+	*x = SessionAttachment{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[103]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionAttachment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionAttachment) ProtoMessage() {}
+
+func (x *SessionAttachment) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[103]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionAttachment.ProtoReflect.Descriptor instead.
+func (*SessionAttachment) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{103}
+}
+
+func (x *SessionAttachment) GetAttachmentId() string {
+	if x != nil {
+		return x.AttachmentId
+	}
+	return ""
+}
+
+func (x *SessionAttachment) GetSubject() *SessionSubject {
+	if x != nil {
+		return x.Subject
+	}
+	return nil
+}
+
+func (x *SessionAttachment) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+// SessionSeat is a seat of a session's kind and who holds it.
+type SessionSeat struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// name is the seat's name, such as writer.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// holder is unset when the seat is free.
+	Holder        *SessionAttachment `protobuf:"bytes,2,opt,name=holder,proto3" json:"holder,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionSeat) Reset() {
+	*x = SessionSeat{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[104]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionSeat) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionSeat) ProtoMessage() {}
+
+func (x *SessionSeat) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[104]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionSeat.ProtoReflect.Descriptor instead.
+func (*SessionSeat) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{104}
+}
+
+func (x *SessionSeat) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SessionSeat) GetHolder() *SessionAttachment {
+	if x != nil {
+		return x.Holder
+	}
+	return nil
+}
+
+// AttachSessionRequest is one frame from a client: exactly one member of one of
+// the two oneofs.
+type AttachSessionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Frame:
+	//
+	//	*AttachSessionRequest_Start
+	//	*AttachSessionRequest_Data
+	//	*AttachSessionRequest_TakeSeat
+	//	*AttachSessionRequest_ReleaseSeat
+	//	*AttachSessionRequest_CloseInput
+	Frame isAttachSessionRequest_Frame `protobuf_oneof:"frame"`
+	// kind_frame is a frame of the session's own kind.
+	//
+	// Types that are valid to be assigned to KindFrame:
+	//
+	//	*AttachSessionRequest_Terminal
+	KindFrame     isAttachSessionRequest_KindFrame `protobuf_oneof:"kind_frame"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachSessionRequest) Reset() {
+	*x = AttachSessionRequest{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[105]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachSessionRequest) ProtoMessage() {}
+
+func (x *AttachSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[105]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachSessionRequest.ProtoReflect.Descriptor instead.
+func (*AttachSessionRequest) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{105}
+}
+
+func (x *AttachSessionRequest) GetFrame() isAttachSessionRequest_Frame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+func (x *AttachSessionRequest) GetStart() *AttachSessionStart {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionRequest_Start); ok {
+			return x.Start
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionRequest) GetData() *SessionInput {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionRequest_Data); ok {
+			return x.Data
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionRequest) GetTakeSeat() *TakeSessionSeat {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionRequest_TakeSeat); ok {
+			return x.TakeSeat
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionRequest) GetReleaseSeat() *ReleaseSessionSeat {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionRequest_ReleaseSeat); ok {
+			return x.ReleaseSeat
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionRequest) GetCloseInput() *CloseSessionInput {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionRequest_CloseInput); ok {
+			return x.CloseInput
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionRequest) GetKindFrame() isAttachSessionRequest_KindFrame {
+	if x != nil {
+		return x.KindFrame
+	}
+	return nil
+}
+
+func (x *AttachSessionRequest) GetTerminal() *TerminalFrame {
+	if x != nil {
+		if x, ok := x.KindFrame.(*AttachSessionRequest_Terminal); ok {
+			return x.Terminal
+		}
+	}
+	return nil
+}
+
+type isAttachSessionRequest_Frame interface {
+	isAttachSessionRequest_Frame()
+}
+
+type AttachSessionRequest_Start struct {
+	// start is the first frame, and only the first.
+	Start *AttachSessionStart `protobuf:"bytes,1,opt,name=start,proto3,oneof"`
+}
+
+type AttachSessionRequest_Data struct {
+	// data goes toward the pod.
+	Data *SessionInput `protobuf:"bytes,2,opt,name=data,proto3,oneof"`
+}
+
+type AttachSessionRequest_TakeSeat struct {
+	// take_seat takes a seat, from its holder if there is one.
+	TakeSeat *TakeSessionSeat `protobuf:"bytes,3,opt,name=take_seat,json=takeSeat,proto3,oneof"`
+}
+
+type AttachSessionRequest_ReleaseSeat struct {
+	// release_seat gives a seat up. No effect on another's seat.
+	ReleaseSeat *ReleaseSessionSeat `protobuf:"bytes,4,opt,name=release_seat,json=releaseSeat,proto3,oneof"`
+}
+
+type AttachSessionRequest_CloseInput struct {
+	// close_input says that no more data follows from this attachment. Data from
+	// the pod goes on. A kind whose input cannot be closed answers refused.
+	CloseInput *CloseSessionInput `protobuf:"bytes,5,opt,name=close_input,json=closeInput,proto3,oneof"`
+}
+
+func (*AttachSessionRequest_Start) isAttachSessionRequest_Frame() {}
+
+func (*AttachSessionRequest_Data) isAttachSessionRequest_Frame() {}
+
+func (*AttachSessionRequest_TakeSeat) isAttachSessionRequest_Frame() {}
+
+func (*AttachSessionRequest_ReleaseSeat) isAttachSessionRequest_Frame() {}
+
+func (*AttachSessionRequest_CloseInput) isAttachSessionRequest_Frame() {}
+
+type isAttachSessionRequest_KindFrame interface {
+	isAttachSessionRequest_KindFrame()
+}
+
+type AttachSessionRequest_Terminal struct {
+	Terminal *TerminalFrame `protobuf:"bytes,20,opt,name=terminal,proto3,oneof"`
+}
+
+func (*AttachSessionRequest_Terminal) isAttachSessionRequest_KindFrame() {}
+
+// AttachSessionStart names the session and the client.
+type AttachSessionStart struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	PodId     string                 `protobuf:"bytes,1,opt,name=pod_id,json=podId,proto3" json:"pod_id,omitempty"`
+	Container string                 `protobuf:"bytes,2,opt,name=container,proto3" json:"container,omitempty"`
+	// name names the session.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// uid, when set, asserts the instance of the session: FAILED_PRECONDITION on
+	// another. Required with resume_offset.
+	Uid string `protobuf:"bytes,4,opt,name=uid,proto3" json:"uid,omitempty"`
+	// subject is who the client is, as the API server authenticated them.
+	Subject *SessionSubject `protobuf:"bytes,5,opt,name=subject,proto3" json:"subject,omitempty"`
+	// attachment_id is chosen by the client and kept across a reconnect. A second
+	// stream with the same subject and attachment_id replaces the first and keeps
+	// its seat and its input sequence.
+	AttachmentId string `protobuf:"bytes,6,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
+	// allow_input is true when the caller has authorized the client to send data
+	// and take a seat. Without it either is refused.
+	AllowInput bool `protobuf:"varint,7,opt,name=allow_input,json=allowInput,proto3" json:"allow_input,omitempty"`
+	// resume_offset is the offset of the first byte the client has not seen. Unset
+	// replays everything kept. Output from there on that is no longer kept is
+	// reported as a gap; an offset past next_offset is OUT_OF_RANGE.
+	ResumeOffset *uint64 `protobuf:"varint,8,opt,name=resume_offset,json=resumeOffset,proto3,oneof" json:"resume_offset,omitempty"`
+	// label is a name for the client, not verified, such as the window or the
+	// device. It is shown beside subject.
+	Label string `protobuf:"bytes,9,opt,name=label,proto3" json:"label,omitempty"`
+	// seat_claim is what the client does about a seat on attach. Unset leaves the
+	// seats alone. It needs allow_input.
+	SeatClaim     *SessionSeatClaim `protobuf:"bytes,10,opt,name=seat_claim,json=seatClaim,proto3" json:"seat_claim,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachSessionStart) Reset() {
+	*x = AttachSessionStart{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[106]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachSessionStart) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachSessionStart) ProtoMessage() {}
+
+func (x *AttachSessionStart) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[106]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachSessionStart.ProtoReflect.Descriptor instead.
+func (*AttachSessionStart) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{106}
+}
+
+func (x *AttachSessionStart) GetPodId() string {
+	if x != nil {
+		return x.PodId
+	}
+	return ""
+}
+
+func (x *AttachSessionStart) GetContainer() string {
+	if x != nil {
+		return x.Container
+	}
+	return ""
+}
+
+func (x *AttachSessionStart) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AttachSessionStart) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+func (x *AttachSessionStart) GetSubject() *SessionSubject {
+	if x != nil {
+		return x.Subject
+	}
+	return nil
+}
+
+func (x *AttachSessionStart) GetAttachmentId() string {
+	if x != nil {
+		return x.AttachmentId
+	}
+	return ""
+}
+
+func (x *AttachSessionStart) GetAllowInput() bool {
+	if x != nil {
+		return x.AllowInput
+	}
+	return false
+}
+
+func (x *AttachSessionStart) GetResumeOffset() uint64 {
+	if x != nil && x.ResumeOffset != nil {
+		return *x.ResumeOffset
+	}
+	return 0
+}
+
+func (x *AttachSessionStart) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *AttachSessionStart) GetSeatClaim() *SessionSeatClaim {
+	if x != nil {
+		return x.SeatClaim
+	}
+	return nil
+}
+
+// SessionSeatClaim claims a seat on attach.
+type SessionSeatClaim struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// name is the seat's name.
+	Name          string               `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Mode          SessionSeatClaimMode `protobuf:"varint,2,opt,name=mode,proto3,enum=k3sm.runtime.v1.SessionSeatClaimMode" json:"mode,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionSeatClaim) Reset() {
+	*x = SessionSeatClaim{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[107]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionSeatClaim) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionSeatClaim) ProtoMessage() {}
+
+func (x *SessionSeatClaim) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[107]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionSeatClaim.ProtoReflect.Descriptor instead.
+func (*SessionSeatClaim) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{107}
+}
+
+func (x *SessionSeatClaim) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SessionSeatClaim) GetMode() SessionSeatClaimMode {
+	if x != nil {
+		return x.Mode
+	}
+	return SessionSeatClaimMode_SESSION_SEAT_CLAIM_MODE_UNSPECIFIED
+}
+
+// SessionInput is numbered data toward the pod.
+type SessionInput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// sequence numbers the frames of one attachment, from 1, increasing. A number
+	// at or below the last one handled is acknowledged and not used again. The last
+	// one handled is kept for the session's life, across a detach.
+	Sequence uint64 `protobuf:"varint,1,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	// age_millis is how long ago the data was produced, by the client's own clock.
+	// A kind with an input expiry refuses data older than it; for any other kind it
+	// is 0 and unread. It is a statement of the client, not a protection against a
+	// repeat: only sequence is.
+	AgeMillis     uint32 `protobuf:"varint,2,opt,name=age_millis,json=ageMillis,proto3" json:"age_millis,omitempty"`
+	Data          []byte `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionInput) Reset() {
+	*x = SessionInput{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[108]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionInput) ProtoMessage() {}
+
+func (x *SessionInput) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[108]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionInput.ProtoReflect.Descriptor instead.
+func (*SessionInput) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{108}
+}
+
+func (x *SessionInput) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+func (x *SessionInput) GetAgeMillis() uint32 {
+	if x != nil {
+		return x.AgeMillis
+	}
+	return 0
+}
+
+func (x *SessionInput) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+// TakeSessionSeat takes the seat it names.
+type TakeSessionSeat struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TakeSessionSeat) Reset() {
+	*x = TakeSessionSeat{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[109]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TakeSessionSeat) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TakeSessionSeat) ProtoMessage() {}
+
+func (x *TakeSessionSeat) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[109]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TakeSessionSeat.ProtoReflect.Descriptor instead.
+func (*TakeSessionSeat) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{109}
+}
+
+func (x *TakeSessionSeat) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+// ReleaseSessionSeat releases the seat it names.
+type ReleaseSessionSeat struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReleaseSessionSeat) Reset() {
+	*x = ReleaseSessionSeat{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[110]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReleaseSessionSeat) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReleaseSessionSeat) ProtoMessage() {}
+
+func (x *ReleaseSessionSeat) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[110]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReleaseSessionSeat.ProtoReflect.Descriptor instead.
+func (*ReleaseSessionSeat) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{110}
+}
+
+func (x *ReleaseSessionSeat) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+// CloseSessionInput is empty.
+type CloseSessionInput struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CloseSessionInput) Reset() {
+	*x = CloseSessionInput{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[111]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CloseSessionInput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CloseSessionInput) ProtoMessage() {}
+
+func (x *CloseSessionInput) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[111]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CloseSessionInput.ProtoReflect.Descriptor instead.
+func (*CloseSessionInput) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{111}
+}
+
+// TerminalFrame is a frame of the terminal kind, in either direction.
+type TerminalFrame struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Frame:
+	//
+	//	*TerminalFrame_Resize
+	//	*TerminalFrame_Resized
+	Frame         isTerminalFrame_Frame `protobuf_oneof:"frame"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TerminalFrame) Reset() {
+	*x = TerminalFrame{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[112]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TerminalFrame) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TerminalFrame) ProtoMessage() {}
+
+func (x *TerminalFrame) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[112]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TerminalFrame.ProtoReflect.Descriptor instead.
+func (*TerminalFrame) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{112}
+}
+
+func (x *TerminalFrame) GetFrame() isTerminalFrame_Frame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+func (x *TerminalFrame) GetResize() *TerminalSize {
+	if x != nil {
+		if x, ok := x.Frame.(*TerminalFrame_Resize); ok {
+			return x.Resize
+		}
+	}
+	return nil
+}
+
+func (x *TerminalFrame) GetResized() *TerminalSize {
+	if x != nil {
+		if x, ok := x.Frame.(*TerminalFrame_Resized); ok {
+			return x.Resized
+		}
+	}
+	return nil
+}
+
+type isTerminalFrame_Frame interface {
+	isTerminalFrame_Frame()
+}
+
+type TerminalFrame_Resize struct {
+	// resize, from a client, is its size. The writer's sets the terminal's; any
+	// other client's is remembered and applies when it takes the seat.
+	Resize *TerminalSize `protobuf:"bytes,1,opt,name=resize,proto3,oneof"`
+}
+
+type TerminalFrame_Resized struct {
+	// resized, to every client, is the terminal's new size.
+	Resized *TerminalSize `protobuf:"bytes,2,opt,name=resized,proto3,oneof"`
+}
+
+func (*TerminalFrame_Resize) isTerminalFrame_Frame() {}
+
+func (*TerminalFrame_Resized) isTerminalFrame_Frame() {}
+
+// AttachSessionResponse is one frame to a client: exactly one member of one of
+// the two oneofs.
+type AttachSessionResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Frame:
+	//
+	//	*AttachSessionResponse_Attached
+	//	*AttachSessionResponse_Data
+	//	*AttachSessionResponse_Gap
+	//	*AttachSessionResponse_Attachments
+	//	*AttachSessionResponse_Seat
+	//	*AttachSessionResponse_Ack
+	//	*AttachSessionResponse_Refused
+	//	*AttachSessionResponse_Exit
+	Frame isAttachSessionResponse_Frame `protobuf_oneof:"frame"`
+	// kind_frame is a frame of the session's own kind.
+	//
+	// Types that are valid to be assigned to KindFrame:
+	//
+	//	*AttachSessionResponse_Terminal
+	KindFrame     isAttachSessionResponse_KindFrame `protobuf_oneof:"kind_frame"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachSessionResponse) Reset() {
+	*x = AttachSessionResponse{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[113]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachSessionResponse) ProtoMessage() {}
+
+func (x *AttachSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[113]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachSessionResponse.ProtoReflect.Descriptor instead.
+func (*AttachSessionResponse) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{113}
+}
+
+func (x *AttachSessionResponse) GetFrame() isAttachSessionResponse_Frame {
+	if x != nil {
+		return x.Frame
+	}
+	return nil
+}
+
+func (x *AttachSessionResponse) GetAttached() *SessionAttached {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionResponse_Attached); ok {
+			return x.Attached
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionResponse) GetData() *SessionOutput {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionResponse_Data); ok {
+			return x.Data
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionResponse) GetGap() *SessionGap {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionResponse_Gap); ok {
+			return x.Gap
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionResponse) GetAttachments() *SessionAttachments {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionResponse_Attachments); ok {
+			return x.Attachments
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionResponse) GetSeat() *SessionSeat {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionResponse_Seat); ok {
+			return x.Seat
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionResponse) GetAck() *SessionAck {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionResponse_Ack); ok {
+			return x.Ack
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionResponse) GetRefused() *SessionRefused {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionResponse_Refused); ok {
+			return x.Refused
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionResponse) GetExit() *SessionEnded {
+	if x != nil {
+		if x, ok := x.Frame.(*AttachSessionResponse_Exit); ok {
+			return x.Exit
+		}
+	}
+	return nil
+}
+
+func (x *AttachSessionResponse) GetKindFrame() isAttachSessionResponse_KindFrame {
+	if x != nil {
+		return x.KindFrame
+	}
+	return nil
+}
+
+func (x *AttachSessionResponse) GetTerminal() *TerminalFrame {
+	if x != nil {
+		if x, ok := x.KindFrame.(*AttachSessionResponse_Terminal); ok {
+			return x.Terminal
+		}
+	}
+	return nil
+}
+
+type isAttachSessionResponse_Frame interface {
+	isAttachSessionResponse_Frame()
+}
+
+type AttachSessionResponse_Attached struct {
+	// attached is the first frame.
+	Attached *SessionAttached `protobuf:"bytes,1,opt,name=attached,proto3,oneof"`
+}
+
+type AttachSessionResponse_Data struct {
+	// data comes from the pod.
+	Data *SessionOutput `protobuf:"bytes,2,opt,name=data,proto3,oneof"`
+}
+
+type AttachSessionResponse_Gap struct {
+	// gap reports output this client will not get. Output continues at gap.to.
+	Gap *SessionGap `protobuf:"bytes,3,opt,name=gap,proto3,oneof"`
+}
+
+type AttachSessionResponse_Attachments struct {
+	// attachments lists everyone attached, this client included: once after
+	// attached, then to every client on every change.
+	Attachments *SessionAttachments `protobuf:"bytes,4,opt,name=attachments,proto3,oneof"`
+}
+
+type AttachSessionResponse_Seat struct {
+	// seat reports a seat's new holder, to every client, on every change.
+	Seat *SessionSeat `protobuf:"bytes,5,opt,name=seat,proto3,oneof"`
+}
+
+type AttachSessionResponse_Ack struct {
+	Ack *SessionAck `protobuf:"bytes,6,opt,name=ack,proto3,oneof"`
+}
+
+type AttachSessionResponse_Refused struct {
+	Refused *SessionRefused `protobuf:"bytes,7,opt,name=refused,proto3,oneof"`
+}
+
+type AttachSessionResponse_Exit struct {
+	// exit is the session's end, after all of its output, and the last frame.
+	Exit *SessionEnded `protobuf:"bytes,8,opt,name=exit,proto3,oneof"`
+}
+
+func (*AttachSessionResponse_Attached) isAttachSessionResponse_Frame() {}
+
+func (*AttachSessionResponse_Data) isAttachSessionResponse_Frame() {}
+
+func (*AttachSessionResponse_Gap) isAttachSessionResponse_Frame() {}
+
+func (*AttachSessionResponse_Attachments) isAttachSessionResponse_Frame() {}
+
+func (*AttachSessionResponse_Seat) isAttachSessionResponse_Frame() {}
+
+func (*AttachSessionResponse_Ack) isAttachSessionResponse_Frame() {}
+
+func (*AttachSessionResponse_Refused) isAttachSessionResponse_Frame() {}
+
+func (*AttachSessionResponse_Exit) isAttachSessionResponse_Frame() {}
+
+type isAttachSessionResponse_KindFrame interface {
+	isAttachSessionResponse_KindFrame()
+}
+
+type AttachSessionResponse_Terminal struct {
+	Terminal *TerminalFrame `protobuf:"bytes,20,opt,name=terminal,proto3,oneof"`
+}
+
+func (*AttachSessionResponse_Terminal) isAttachSessionResponse_KindFrame() {}
+
+// SessionAttached answers start.
+type SessionAttached struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// status is the session as of the attach.
+	Status *SessionStatus `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	// offset is where this client's output begins; a gap frame follows when the
+	// client asked for an earlier one.
+	Offset uint64 `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+	// last_input_sequence is the last input handled for this attachment; a
+	// reconnecting client sends only later ones again.
+	LastInputSequence uint64 `protobuf:"varint,3,opt,name=last_input_sequence,json=lastInputSequence,proto3" json:"last_input_sequence,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *SessionAttached) Reset() {
+	*x = SessionAttached{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[114]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionAttached) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionAttached) ProtoMessage() {}
+
+func (x *SessionAttached) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[114]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionAttached.ProtoReflect.Descriptor instead.
+func (*SessionAttached) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{114}
+}
+
+func (x *SessionAttached) GetStatus() *SessionStatus {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+func (x *SessionAttached) GetOffset() uint64 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *SessionAttached) GetLastInputSequence() uint64 {
+	if x != nil {
+		return x.LastInputSequence
+	}
+	return 0
+}
+
+// SessionOutput is data from the pod.
+type SessionOutput struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// offset is the offset of data's first byte.
+	Offset        uint64 `protobuf:"varint,1,opt,name=offset,proto3" json:"offset,omitempty"`
+	Data          []byte `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionOutput) Reset() {
+	*x = SessionOutput{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[115]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionOutput) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionOutput) ProtoMessage() {}
+
+func (x *SessionOutput) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[115]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionOutput.ProtoReflect.Descriptor instead.
+func (*SessionOutput) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{115}
+}
+
+func (x *SessionOutput) GetOffset() uint64 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *SessionOutput) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+// SessionGap is the range [from, to) of output offsets a client missed.
+type SessionGap struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	From          uint64                 `protobuf:"varint,1,opt,name=from,proto3" json:"from,omitempty"`
+	To            uint64                 `protobuf:"varint,2,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionGap) Reset() {
+	*x = SessionGap{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[116]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionGap) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionGap) ProtoMessage() {}
+
+func (x *SessionGap) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[116]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionGap.ProtoReflect.Descriptor instead.
+func (*SessionGap) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{116}
+}
+
+func (x *SessionGap) GetFrom() uint64 {
+	if x != nil {
+		return x.From
+	}
+	return 0
+}
+
+func (x *SessionGap) GetTo() uint64 {
+	if x != nil {
+		return x.To
+	}
+	return 0
+}
+
+// SessionAttachments is the attachments of a session, in the order they joined.
+type SessionAttachments struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Attachments   []*SessionAttachment   `protobuf:"bytes,1,rep,name=attachments,proto3" json:"attachments,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionAttachments) Reset() {
+	*x = SessionAttachments{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[117]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionAttachments) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionAttachments) ProtoMessage() {}
+
+func (x *SessionAttachments) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[117]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionAttachments.ProtoReflect.Descriptor instead.
+func (*SessionAttachments) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{117}
+}
+
+func (x *SessionAttachments) GetAttachments() []*SessionAttachment {
+	if x != nil {
+		return x.Attachments
+	}
+	return nil
+}
+
+// SessionAck acknowledges every input frame up to sequence. It counts frames, not
+// bytes.
+type SessionAck struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sequence      uint64                 `protobuf:"varint,1,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionAck) Reset() {
+	*x = SessionAck{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[118]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionAck) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionAck) ProtoMessage() {}
+
+func (x *SessionAck) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[118]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionAck.ProtoReflect.Descriptor instead.
+func (*SessionAck) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{118}
+}
+
+func (x *SessionAck) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+// SessionRefused reports a frame that had no effect: the input numbered sequence,
+// or with sequence 0 a take_seat, whose seat it names, or a close_input.
+type SessionRefused struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Sequence uint64                 `protobuf:"varint,1,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	Reason   SessionRefusal         `protobuf:"varint,2,opt,name=reason,proto3,enum=k3sm.runtime.v1.SessionRefusal" json:"reason,omitempty"`
+	// written is how many of the input's bytes reached the pod before the rest was
+	// discarded.
+	Written uint32 `protobuf:"varint,3,opt,name=written,proto3" json:"written,omitempty"`
+	// seat is the seat a refused take_seat named.
+	Seat          string `protobuf:"bytes,4,opt,name=seat,proto3" json:"seat,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionRefused) Reset() {
+	*x = SessionRefused{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[119]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionRefused) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionRefused) ProtoMessage() {}
+
+func (x *SessionRefused) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[119]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionRefused.ProtoReflect.Descriptor instead.
+func (*SessionRefused) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{119}
+}
+
+func (x *SessionRefused) GetSequence() uint64 {
+	if x != nil {
+		return x.Sequence
+	}
+	return 0
+}
+
+func (x *SessionRefused) GetReason() SessionRefusal {
+	if x != nil {
+		return x.Reason
+	}
+	return SessionRefusal_SESSION_REFUSAL_UNSPECIFIED
+}
+
+func (x *SessionRefused) GetWritten() uint32 {
+	if x != nil {
+		return x.Written
+	}
+	return 0
+}
+
+func (x *SessionRefused) GetSeat() string {
+	if x != nil {
+		return x.Seat
+	}
+	return ""
+}
+
+// SessionEnded reports the end of a session.
+type SessionEnded struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// exit is unset for a kind with no exit status.
+	Exit          *SessionExit     `protobuf:"bytes,1,opt,name=exit,proto3" json:"exit,omitempty"`
+	EndReason     SessionEndReason `protobuf:"varint,2,opt,name=end_reason,json=endReason,proto3,enum=k3sm.runtime.v1.SessionEndReason" json:"end_reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SessionEnded) Reset() {
+	*x = SessionEnded{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[120]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SessionEnded) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SessionEnded) ProtoMessage() {}
+
+func (x *SessionEnded) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[120]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SessionEnded.ProtoReflect.Descriptor instead.
+func (*SessionEnded) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{120}
+}
+
+func (x *SessionEnded) GetExit() *SessionExit {
+	if x != nil {
+		return x.Exit
+	}
+	return nil
+}
+
+func (x *SessionEnded) GetEndReason() SessionEndReason {
+	if x != nil {
+		return x.EndReason
+	}
+	return SessionEndReason_SESSION_END_REASON_UNSPECIFIED
+}
+
+// EndSessionRequest ends a session.
+type EndSessionRequest struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	PodId     string                 `protobuf:"bytes,1,opt,name=pod_id,json=podId,proto3" json:"pod_id,omitempty"`
+	Container string                 `protobuf:"bytes,2,opt,name=container,proto3" json:"container,omitempty"`
+	// name names the session.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// uid, when set, asserts the instance of the session: FAILED_PRECONDITION on
+	// another, which is left running.
+	Uid           string `protobuf:"bytes,4,opt,name=uid,proto3" json:"uid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndSessionRequest) Reset() {
+	*x = EndSessionRequest{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[121]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndSessionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndSessionRequest) ProtoMessage() {}
+
+func (x *EndSessionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[121]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndSessionRequest.ProtoReflect.Descriptor instead.
+func (*EndSessionRequest) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{121}
+}
+
+func (x *EndSessionRequest) GetPodId() string {
+	if x != nil {
+		return x.PodId
+	}
+	return ""
+}
+
+func (x *EndSessionRequest) GetContainer() string {
+	if x != nil {
+		return x.Container
+	}
+	return ""
+}
+
+func (x *EndSessionRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *EndSessionRequest) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+// EndSessionResponse reports the session as it ended.
+type EndSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        *SessionStatus         `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EndSessionResponse) Reset() {
+	*x = EndSessionResponse{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[122]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EndSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EndSessionResponse) ProtoMessage() {}
+
+func (x *EndSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[122]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EndSessionResponse.ProtoReflect.Descriptor instead.
+func (*EndSessionResponse) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{122}
+}
+
+func (x *EndSessionResponse) GetStatus() *SessionStatus {
+	if x != nil {
+		return x.Status
+	}
+	return nil
+}
+
+// ListSessionsRequest selects sessions.
+type ListSessionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// pod_id limits the answer to one pod; empty means every pod on the node.
+	PodId string `protobuf:"bytes,1,opt,name=pod_id,json=podId,proto3" json:"pod_id,omitempty"`
+	// container limits the answer to one container of pod_id; empty means all.
+	Container     string `protobuf:"bytes,2,opt,name=container,proto3" json:"container,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSessionsRequest) Reset() {
+	*x = ListSessionsRequest{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[123]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSessionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSessionsRequest) ProtoMessage() {}
+
+func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[123]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSessionsRequest.ProtoReflect.Descriptor instead.
+func (*ListSessionsRequest) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{123}
+}
+
+func (x *ListSessionsRequest) GetPodId() string {
+	if x != nil {
+		return x.PodId
+	}
+	return ""
+}
+
+func (x *ListSessionsRequest) GetContainer() string {
+	if x != nil {
+		return x.Container
+	}
+	return ""
+}
+
+// ListSessionsResponse is the selected sessions, ordered by pod_id, container and
+// name.
+type ListSessionsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Sessions      []*SessionStatus       `protobuf:"bytes,1,rep,name=sessions,proto3" json:"sessions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSessionsResponse) Reset() {
+	*x = ListSessionsResponse{}
+	mi := &file_runtime_v1_runtime_proto_msgTypes[124]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSessionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSessionsResponse) ProtoMessage() {}
+
+func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_runtime_v1_runtime_proto_msgTypes[124]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSessionsResponse.ProtoReflect.Descriptor instead.
+func (*ListSessionsResponse) Descriptor() ([]byte, []int) {
+	return file_runtime_v1_runtime_proto_rawDescGZIP(), []int{124}
+}
+
+func (x *ListSessionsResponse) GetSessions() []*SessionStatus {
+	if x != nil {
+		return x.Sessions
+	}
+	return nil
+}
+
 var File_runtime_v1_runtime_proto protoreflect.FileDescriptor
 
 const file_runtime_v1_runtime_proto_rawDesc = "" +
@@ -8780,7 +11304,164 @@ const file_runtime_v1_runtime_proto_rawDesc = "" +
 	"\x15StopContainerResponse\x128\n" +
 	"\x06status\x18\x01 \x01(\v2 .k3sm.runtime.v1.ContainerStatusR\x06status\x12(\n" +
 	"\x05error\x18\x02 \x01(\v2\x12.google.rpc.StatusR\x05error\x12E\n" +
-	"\x0efailure_reason\x18\x03 \x01(\x0e2\x1e.k3sm.runtime.v1.FailureReasonR\rfailureReasonJ\x05\bd\x10\x96\x01*g\n" +
+	"\x0efailure_reason\x18\x03 \x01(\x0e2\x1e.k3sm.runtime.v1.FailureReasonR\rfailureReasonJ\x05\bd\x10\x96\x01\"E\n" +
+	"\x0eSessionSubject\x12\x1a\n" +
+	"\busername\x18\x01 \x01(\tR\busername\x12\x10\n" +
+	"\x03uid\x18\x02 \x01(\tR\x03uidJ\x05\bd\x10\x96\x01\"\xa9\x03\n" +
+	"\x12OpenSessionRequest\x12\x15\n" +
+	"\x06pod_id\x18\x01 \x01(\tR\x05podId\x12\x1c\n" +
+	"\tcontainer\x18\x02 \x01(\tR\tcontainer\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12!\n" +
+	"\freplay_bytes\x18\x04 \x01(\x04R\vreplayBytes\x124\n" +
+	"\bidle_ttl\x18\x05 \x01(\v2\x19.google.protobuf.DurationR\aidleTtl\x124\n" +
+	"\bexit_ttl\x18\x06 \x01(\v2\x19.google.protobuf.DurationR\aexitTtl\x12+\n" +
+	"\x11presence_required\x18\a \x01(\bR\x10presenceRequired\x12<\n" +
+	"\topened_by\x18\b \x01(\v2\x1f.k3sm.runtime.v1.SessionSubjectR\bopenedBy\x12>\n" +
+	"\bterminal\x18\x14 \x01(\v2 .k3sm.runtime.v1.TerminalOptionsH\x00R\bterminalB\t\n" +
+	"\aoptionsJ\x05\bd\x10\x96\x01\"e\n" +
+	"\x0fTerminalOptions\x12\x18\n" +
+	"\acommand\x18\x01 \x03(\tR\acommand\x121\n" +
+	"\x04size\x18\x02 \x01(\v2\x1d.k3sm.runtime.v1.TerminalSizeR\x04sizeJ\x05\bd\x10\x96\x01\"T\n" +
+	"\x13OpenSessionResponse\x126\n" +
+	"\x06status\x18\x01 \x01(\v2\x1e.k3sm.runtime.v1.SessionStatusR\x06statusJ\x05\bd\x10\x96\x01\"\x8c\b\n" +
+	"\rSessionStatus\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x10\n" +
+	"\x03uid\x18\x02 \x01(\tR\x03uid\x12\x15\n" +
+	"\x06pod_id\x18\x03 \x01(\tR\x05podId\x12\x1c\n" +
+	"\tcontainer\x18\x04 \x01(\tR\tcontainer\x129\n" +
+	"\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12<\n" +
+	"\topened_by\x18\x06 \x01(\v2\x1f.k3sm.runtime.v1.SessionSubjectR\bopenedBy\x12!\n" +
+	"\freplay_bytes\x18\a \x01(\x04R\vreplayBytes\x124\n" +
+	"\bidle_ttl\x18\b \x01(\v2\x19.google.protobuf.DurationR\aidleTtl\x12+\n" +
+	"\x11presence_required\x18\t \x01(\bR\x10presenceRequired\x123\n" +
+	"\x05phase\x18\n" +
+	" \x01(\x0e2\x1d.k3sm.runtime.v1.SessionPhaseR\x05phase\x12@\n" +
+	"\n" +
+	"end_reason\x18\v \x01(\x0e2!.k3sm.runtime.v1.SessionEndReasonR\tendReason\x120\n" +
+	"\x04exit\x18\f \x01(\v2\x1c.k3sm.runtime.v1.SessionExitR\x04exit\x12 \n" +
+	"\vattachments\x18\r \x01(\rR\vattachments\x12D\n" +
+	"\x10last_attached_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\x0elastAttachedAt\x122\n" +
+	"\x05seats\x18\x0f \x03(\v2\x1c.k3sm.runtime.v1.SessionSeatR\x05seats\x12\x1f\n" +
+	"\vnext_offset\x18\x10 \x01(\x04R\n" +
+	"nextOffset\x12*\n" +
+	"\x11replay_bytes_held\x18\x11 \x01(\x04R\x0freplayBytesHeld\x12#\n" +
+	"\rbytes_dropped\x18\x12 \x01(\x04R\fbytesDropped\x12\x12\n" +
+	"\x04gaps\x18\x13 \x01(\x04R\x04gaps\x12%\n" +
+	"\x0eframes_refused\x18\x14 \x01(\x04R\rframesRefused\x12%\n" +
+	"\x0eframes_unknown\x18\x15 \x01(\x04R\rframesUnknown\x12\x10\n" +
+	"\x03pid\x18\x16 \x01(\x05R\x03pid\x12&\n" +
+	"\x0fstart_unix_nano\x18\x17 \x01(\x03R\rstartUnixNano\x12=\n" +
+	"\bterminal\x18( \x01(\v2\x1f.k3sm.runtime.v1.TerminalDetailH\x00R\bterminalB\b\n" +
+	"\x06detailJ\x05\bd\x10\x96\x01\"\x86\x01\n" +
+	"\x0eTerminalDetail\x12:\n" +
+	"\aoptions\x18\x01 \x01(\v2 .k3sm.runtime.v1.TerminalOptionsR\aoptions\x121\n" +
+	"\x04size\x18\x02 \x01(\v2\x1d.k3sm.runtime.v1.TerminalSizeR\x04sizeJ\x05\bd\x10\x96\x01\"\x86\x01\n" +
+	"\vSessionExit\x12\x1b\n" +
+	"\texit_code\x18\x01 \x01(\x05R\bexitCode\x12\x16\n" +
+	"\x06signal\x18\x02 \x01(\x05R\x06signal\x12;\n" +
+	"\vfinished_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"finishedAtJ\x05\bd\x10\x96\x01\"\x90\x01\n" +
+	"\x11SessionAttachment\x12#\n" +
+	"\rattachment_id\x18\x01 \x01(\tR\fattachmentId\x129\n" +
+	"\asubject\x18\x02 \x01(\v2\x1f.k3sm.runtime.v1.SessionSubjectR\asubject\x12\x14\n" +
+	"\x05label\x18\x03 \x01(\tR\x05labelJ\x05\bd\x10\x96\x01\"d\n" +
+	"\vSessionSeat\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12:\n" +
+	"\x06holder\x18\x02 \x01(\v2\".k3sm.runtime.v1.SessionAttachmentR\x06holderJ\x05\bd\x10\x96\x01\"\xb6\x03\n" +
+	"\x14AttachSessionRequest\x12;\n" +
+	"\x05start\x18\x01 \x01(\v2#.k3sm.runtime.v1.AttachSessionStartH\x00R\x05start\x123\n" +
+	"\x04data\x18\x02 \x01(\v2\x1d.k3sm.runtime.v1.SessionInputH\x00R\x04data\x12?\n" +
+	"\ttake_seat\x18\x03 \x01(\v2 .k3sm.runtime.v1.TakeSessionSeatH\x00R\btakeSeat\x12H\n" +
+	"\frelease_seat\x18\x04 \x01(\v2#.k3sm.runtime.v1.ReleaseSessionSeatH\x00R\vreleaseSeat\x12E\n" +
+	"\vclose_input\x18\x05 \x01(\v2\".k3sm.runtime.v1.CloseSessionInputH\x00R\n" +
+	"closeInput\x12<\n" +
+	"\bterminal\x18\x14 \x01(\v2\x1e.k3sm.runtime.v1.TerminalFrameH\x01R\bterminalB\a\n" +
+	"\x05frameB\f\n" +
+	"\n" +
+	"kind_frameJ\x05\bd\x10\x96\x01\"\x8b\x03\n" +
+	"\x12AttachSessionStart\x12\x15\n" +
+	"\x06pod_id\x18\x01 \x01(\tR\x05podId\x12\x1c\n" +
+	"\tcontainer\x18\x02 \x01(\tR\tcontainer\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x10\n" +
+	"\x03uid\x18\x04 \x01(\tR\x03uid\x129\n" +
+	"\asubject\x18\x05 \x01(\v2\x1f.k3sm.runtime.v1.SessionSubjectR\asubject\x12#\n" +
+	"\rattachment_id\x18\x06 \x01(\tR\fattachmentId\x12\x1f\n" +
+	"\vallow_input\x18\a \x01(\bR\n" +
+	"allowInput\x12(\n" +
+	"\rresume_offset\x18\b \x01(\x04H\x00R\fresumeOffset\x88\x01\x01\x12\x14\n" +
+	"\x05label\x18\t \x01(\tR\x05label\x12@\n" +
+	"\n" +
+	"seat_claim\x18\n" +
+	" \x01(\v2!.k3sm.runtime.v1.SessionSeatClaimR\tseatClaimB\x10\n" +
+	"\x0e_resume_offsetJ\x05\bd\x10\x96\x01\"h\n" +
+	"\x10SessionSeatClaim\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x129\n" +
+	"\x04mode\x18\x02 \x01(\x0e2%.k3sm.runtime.v1.SessionSeatClaimModeR\x04modeJ\x05\bd\x10\x96\x01\"d\n" +
+	"\fSessionInput\x12\x1a\n" +
+	"\bsequence\x18\x01 \x01(\x04R\bsequence\x12\x1d\n" +
+	"\n" +
+	"age_millis\x18\x02 \x01(\rR\tageMillis\x12\x12\n" +
+	"\x04data\x18\x03 \x01(\fR\x04dataJ\x05\bd\x10\x96\x01\",\n" +
+	"\x0fTakeSessionSeat\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04nameJ\x05\bd\x10\x96\x01\"/\n" +
+	"\x12ReleaseSessionSeat\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04nameJ\x05\bd\x10\x96\x01\"\x1a\n" +
+	"\x11CloseSessionInputJ\x05\bd\x10\x96\x01\"\x93\x01\n" +
+	"\rTerminalFrame\x127\n" +
+	"\x06resize\x18\x01 \x01(\v2\x1d.k3sm.runtime.v1.TerminalSizeH\x00R\x06resize\x129\n" +
+	"\aresized\x18\x02 \x01(\v2\x1d.k3sm.runtime.v1.TerminalSizeH\x00R\aresizedB\a\n" +
+	"\x05frameJ\x05\bd\x10\x96\x01\"\xba\x04\n" +
+	"\x15AttachSessionResponse\x12>\n" +
+	"\battached\x18\x01 \x01(\v2 .k3sm.runtime.v1.SessionAttachedH\x00R\battached\x124\n" +
+	"\x04data\x18\x02 \x01(\v2\x1e.k3sm.runtime.v1.SessionOutputH\x00R\x04data\x12/\n" +
+	"\x03gap\x18\x03 \x01(\v2\x1b.k3sm.runtime.v1.SessionGapH\x00R\x03gap\x12G\n" +
+	"\vattachments\x18\x04 \x01(\v2#.k3sm.runtime.v1.SessionAttachmentsH\x00R\vattachments\x122\n" +
+	"\x04seat\x18\x05 \x01(\v2\x1c.k3sm.runtime.v1.SessionSeatH\x00R\x04seat\x12/\n" +
+	"\x03ack\x18\x06 \x01(\v2\x1b.k3sm.runtime.v1.SessionAckH\x00R\x03ack\x12;\n" +
+	"\arefused\x18\a \x01(\v2\x1f.k3sm.runtime.v1.SessionRefusedH\x00R\arefused\x123\n" +
+	"\x04exit\x18\b \x01(\v2\x1d.k3sm.runtime.v1.SessionEndedH\x00R\x04exit\x12<\n" +
+	"\bterminal\x18\x14 \x01(\v2\x1e.k3sm.runtime.v1.TerminalFrameH\x01R\bterminalB\a\n" +
+	"\x05frameB\f\n" +
+	"\n" +
+	"kind_frameJ\x05\bd\x10\x96\x01\"\x98\x01\n" +
+	"\x0fSessionAttached\x126\n" +
+	"\x06status\x18\x01 \x01(\v2\x1e.k3sm.runtime.v1.SessionStatusR\x06status\x12\x16\n" +
+	"\x06offset\x18\x02 \x01(\x04R\x06offset\x12.\n" +
+	"\x13last_input_sequence\x18\x03 \x01(\x04R\x11lastInputSequenceJ\x05\bd\x10\x96\x01\"B\n" +
+	"\rSessionOutput\x12\x16\n" +
+	"\x06offset\x18\x01 \x01(\x04R\x06offset\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04dataJ\x05\bd\x10\x96\x01\"7\n" +
+	"\n" +
+	"SessionGap\x12\x12\n" +
+	"\x04from\x18\x01 \x01(\x04R\x04from\x12\x0e\n" +
+	"\x02to\x18\x02 \x01(\x04R\x02toJ\x05\bd\x10\x96\x01\"a\n" +
+	"\x12SessionAttachments\x12D\n" +
+	"\vattachments\x18\x01 \x03(\v2\".k3sm.runtime.v1.SessionAttachmentR\vattachmentsJ\x05\bd\x10\x96\x01\"/\n" +
+	"\n" +
+	"SessionAck\x12\x1a\n" +
+	"\bsequence\x18\x01 \x01(\x04R\bsequenceJ\x05\bd\x10\x96\x01\"\x9a\x01\n" +
+	"\x0eSessionRefused\x12\x1a\n" +
+	"\bsequence\x18\x01 \x01(\x04R\bsequence\x127\n" +
+	"\x06reason\x18\x02 \x01(\x0e2\x1f.k3sm.runtime.v1.SessionRefusalR\x06reason\x12\x18\n" +
+	"\awritten\x18\x03 \x01(\rR\awritten\x12\x12\n" +
+	"\x04seat\x18\x04 \x01(\tR\x04seatJ\x05\bd\x10\x96\x01\"\x89\x01\n" +
+	"\fSessionEnded\x120\n" +
+	"\x04exit\x18\x01 \x01(\v2\x1c.k3sm.runtime.v1.SessionExitR\x04exit\x12@\n" +
+	"\n" +
+	"end_reason\x18\x02 \x01(\x0e2!.k3sm.runtime.v1.SessionEndReasonR\tendReasonJ\x05\bd\x10\x96\x01\"u\n" +
+	"\x11EndSessionRequest\x12\x15\n" +
+	"\x06pod_id\x18\x01 \x01(\tR\x05podId\x12\x1c\n" +
+	"\tcontainer\x18\x02 \x01(\tR\tcontainer\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x10\n" +
+	"\x03uid\x18\x04 \x01(\tR\x03uidJ\x05\bd\x10\x96\x01\"S\n" +
+	"\x12EndSessionResponse\x126\n" +
+	"\x06status\x18\x01 \x01(\v2\x1e.k3sm.runtime.v1.SessionStatusR\x06statusJ\x05\bd\x10\x96\x01\"Q\n" +
+	"\x13ListSessionsRequest\x12\x15\n" +
+	"\x06pod_id\x18\x01 \x01(\tR\x05podId\x12\x1c\n" +
+	"\tcontainer\x18\x02 \x01(\tR\tcontainerJ\x05\bd\x10\x96\x01\"Y\n" +
+	"\x14ListSessionsResponse\x12:\n" +
+	"\bsessions\x18\x01 \x03(\v2\x1e.k3sm.runtime.v1.SessionStatusR\bsessionsJ\x05\bd\x10\x96\x01*g\n" +
 	"\x16ContainerRestartPolicy\x12(\n" +
 	"$CONTAINER_RESTART_POLICY_UNSPECIFIED\x10\x00\x12#\n" +
 	"\x1fCONTAINER_RESTART_POLICY_ALWAYS\x10\x01*\x95\x01\n" +
@@ -8846,8 +11527,30 @@ const file_runtime_v1_runtime_proto_rawDesc = "" +
 	"&FAILURE_REASON_IMAGE_NO_PLATFORM_MATCH\x10\x0e\x12#\n" +
 	"\x1fFAILURE_REASON_IMAGE_NEVER_PULL\x10\x0f\x12#\n" +
 	"\x1fFAILURE_REASON_CONTAINER_CONFIG\x10\x10\x12\x1e\n" +
-	"\x1aFAILURE_REASON_UNSUPPORTED\x10\x112\xd9\n" +
-	"\n" +
+	"\x1aFAILURE_REASON_UNSUPPORTED\x10\x11*a\n" +
+	"\fSessionPhase\x12\x1d\n" +
+	"\x19SESSION_PHASE_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15SESSION_PHASE_RUNNING\x10\x01\x12\x17\n" +
+	"\x13SESSION_PHASE_ENDED\x10\x02*\xee\x01\n" +
+	"\x10SessionEndReason\x12\"\n" +
+	"\x1eSESSION_END_REASON_UNSPECIFIED\x10\x00\x12%\n" +
+	"!SESSION_END_REASON_COMMAND_EXITED\x10\x01\x12'\n" +
+	"#SESSION_END_REASON_CONTAINER_EXITED\x10\x02\x12!\n" +
+	"\x1dSESSION_END_REASON_OOM_KILLED\x10\x03\x12\x1e\n" +
+	"\x1aSESSION_END_REASON_DELETED\x10\x04\x12#\n" +
+	"\x1fSESSION_END_REASON_IDLE_TIMEOUT\x10\x05*\x86\x01\n" +
+	"\x14SessionSeatClaimMode\x12'\n" +
+	"#SESSION_SEAT_CLAIM_MODE_UNSPECIFIED\x10\x00\x12#\n" +
+	"\x1fSESSION_SEAT_CLAIM_MODE_IF_FREE\x10\x01\x12 \n" +
+	"\x1cSESSION_SEAT_CLAIM_MODE_TAKE\x10\x02*\xe5\x01\n" +
+	"\x0eSessionRefusal\x12\x1f\n" +
+	"\x1bSESSION_REFUSAL_UNSPECIFIED\x10\x00\x12\x1d\n" +
+	"\x19SESSION_REFUSAL_SEAT_HELD\x10\x01\x12!\n" +
+	"\x1dSESSION_REFUSAL_NOT_PERMITTED\x10\x02\x12\x19\n" +
+	"\x15SESSION_REFUSAL_STALE\x10\x03\x12\x19\n" +
+	"\x15SESSION_REFUSAL_ENDED\x10\x04\x12\x19\n" +
+	"\x15SESSION_REFUSAL_LIMIT\x10\x05\x12\x1f\n" +
+	"\x1bSESSION_REFUSAL_UNSUPPORTED\x10\x062\xcb\r\n" +
 	"\aRuntime\x12R\n" +
 	"\tCreatePod\x12!.k3sm.runtime.v1.CreatePodRequest\x1a\".k3sm.runtime.v1.CreatePodResponse\x12R\n" +
 	"\tDeletePod\x12!.k3sm.runtime.v1.DeletePodRequest\x1a\".k3sm.runtime.v1.DeletePodResponse\x12R\n" +
@@ -8863,7 +11566,12 @@ const file_runtime_v1_runtime_proto_rawDesc = "" +
 	"\x10RestartContainer\x12(.k3sm.runtime.v1.RestartContainerRequest\x1a).k3sm.runtime.v1.RestartContainerResponse\x12a\n" +
 	"\x0eStartContainer\x12&.k3sm.runtime.v1.StartContainerRequest\x1a'.k3sm.runtime.v1.StartContainerResponse\x12m\n" +
 	"\x12ReopenContainerLog\x12*.k3sm.runtime.v1.ReopenContainerLogRequest\x1a+.k3sm.runtime.v1.ReopenContainerLogResponse\x12^\n" +
-	"\rStopContainer\x12%.k3sm.runtime.v1.StopContainerRequest\x1a&.k3sm.runtime.v1.StopContainerResponseB\xa4\x01\n" +
+	"\rStopContainer\x12%.k3sm.runtime.v1.StopContainerRequest\x1a&.k3sm.runtime.v1.StopContainerResponse\x12X\n" +
+	"\vOpenSession\x12#.k3sm.runtime.v1.OpenSessionRequest\x1a$.k3sm.runtime.v1.OpenSessionResponse\x12b\n" +
+	"\rAttachSession\x12%.k3sm.runtime.v1.AttachSessionRequest\x1a&.k3sm.runtime.v1.AttachSessionResponse(\x010\x01\x12U\n" +
+	"\n" +
+	"EndSession\x12\".k3sm.runtime.v1.EndSessionRequest\x1a#.k3sm.runtime.v1.EndSessionResponse\x12[\n" +
+	"\fListSessions\x12$.k3sm.runtime.v1.ListSessionsRequest\x1a%.k3sm.runtime.v1.ListSessionsResponseB\xa4\x01\n" +
 	"\x13com.k3sm.runtime.v1B\fRuntimeProtoP\x01Z!k3sm.io/apis/runtime/v1;runtimev1\xa2\x02\x03KRX\xaa\x02\x0fK3sm.Runtime.V1\xca\x02\x0fK3sm\\Runtime\\V1\xe2\x02\x1bK3sm\\Runtime\\V1\\GPBMetadata\xea\x02\x11K3sm::Runtime::V1b\x06proto3"
 
 var (
@@ -8878,8 +11586,8 @@ func file_runtime_v1_runtime_proto_rawDescGZIP() []byte {
 	return file_runtime_v1_runtime_proto_rawDescData
 }
 
-var file_runtime_v1_runtime_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_runtime_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 101)
+var file_runtime_v1_runtime_proto_enumTypes = make([]protoimpl.EnumInfo, 14)
+var file_runtime_v1_runtime_proto_msgTypes = make([]protoimpl.MessageInfo, 130)
 var file_runtime_v1_runtime_proto_goTypes = []any{
 	(ContainerRestartPolicy)(0),               // 0: k3sm.runtime.v1.ContainerRestartPolicy
 	(ImagePullPolicy)(0),                      // 1: k3sm.runtime.v1.ImagePullPolicy
@@ -8891,286 +11599,374 @@ var file_runtime_v1_runtime_proto_goTypes = []any{
 	(PodStatusEventType)(0),                   // 7: k3sm.runtime.v1.PodStatusEventType
 	(LogStream)(0),                            // 8: k3sm.runtime.v1.LogStream
 	(FailureReason)(0),                        // 9: k3sm.runtime.v1.FailureReason
-	(*PodBox)(nil),                            // 10: k3sm.runtime.v1.PodBox
-	(*WasmSignature)(nil),                     // 11: k3sm.runtime.v1.WasmSignature
-	(*Volume)(nil),                            // 12: k3sm.runtime.v1.Volume
-	(*ConfigMapVolumeSource)(nil),             // 13: k3sm.runtime.v1.ConfigMapVolumeSource
-	(*SecretVolumeSource)(nil),                // 14: k3sm.runtime.v1.SecretVolumeSource
-	(*EmptyDirVolumeSource)(nil),              // 15: k3sm.runtime.v1.EmptyDirVolumeSource
-	(*DownwardAPIVolumeSource)(nil),           // 16: k3sm.runtime.v1.DownwardAPIVolumeSource
-	(*DownwardAPIVolumeFile)(nil),             // 17: k3sm.runtime.v1.DownwardAPIVolumeFile
-	(*ProjectedVolumeSource)(nil),             // 18: k3sm.runtime.v1.ProjectedVolumeSource
-	(*VolumeProjection)(nil),                  // 19: k3sm.runtime.v1.VolumeProjection
-	(*ConfigMapProjection)(nil),               // 20: k3sm.runtime.v1.ConfigMapProjection
-	(*SecretProjection)(nil),                  // 21: k3sm.runtime.v1.SecretProjection
-	(*DownwardAPIProjection)(nil),             // 22: k3sm.runtime.v1.DownwardAPIProjection
-	(*ServiceAccountTokenProjection)(nil),     // 23: k3sm.runtime.v1.ServiceAccountTokenProjection
-	(*KeyToPath)(nil),                         // 24: k3sm.runtime.v1.KeyToPath
-	(*PersistentVolumeClaimVolumeSource)(nil), // 25: k3sm.runtime.v1.PersistentVolumeClaimVolumeSource
-	(*HostPathVolumeSource)(nil),              // 26: k3sm.runtime.v1.HostPathVolumeSource
-	(*ExposeVolumeSource)(nil),                // 27: k3sm.runtime.v1.ExposeVolumeSource
-	(*ImageVolumeSource)(nil),                 // 28: k3sm.runtime.v1.ImageVolumeSource
-	(*PodSecurityContext)(nil),                // 29: k3sm.runtime.v1.PodSecurityContext
-	(*LocalObjectReference)(nil),              // 30: k3sm.runtime.v1.LocalObjectReference
-	(*Container)(nil),                         // 31: k3sm.runtime.v1.Container
-	(*EnvVar)(nil),                            // 32: k3sm.runtime.v1.EnvVar
-	(*VolumeMount)(nil),                       // 33: k3sm.runtime.v1.VolumeMount
-	(*ContainerPort)(nil),                     // 34: k3sm.runtime.v1.ContainerPort
-	(*Probe)(nil),                             // 35: k3sm.runtime.v1.Probe
-	(*HTTPGetAction)(nil),                     // 36: k3sm.runtime.v1.HTTPGetAction
-	(*HTTPHeader)(nil),                        // 37: k3sm.runtime.v1.HTTPHeader
-	(*TCPSocketAction)(nil),                   // 38: k3sm.runtime.v1.TCPSocketAction
-	(*ExecAction)(nil),                        // 39: k3sm.runtime.v1.ExecAction
-	(*IntOrString)(nil),                       // 40: k3sm.runtime.v1.IntOrString
-	(*SecurityContext)(nil),                   // 41: k3sm.runtime.v1.SecurityContext
-	(*EnvFromSource)(nil),                     // 42: k3sm.runtime.v1.EnvFromSource
-	(*ConfigMapEnvSource)(nil),                // 43: k3sm.runtime.v1.ConfigMapEnvSource
-	(*SecretEnvSource)(nil),                   // 44: k3sm.runtime.v1.SecretEnvSource
-	(*EnvVarSource)(nil),                      // 45: k3sm.runtime.v1.EnvVarSource
-	(*ObjectFieldSelector)(nil),               // 46: k3sm.runtime.v1.ObjectFieldSelector
-	(*ConfigMapKeySelector)(nil),              // 47: k3sm.runtime.v1.ConfigMapKeySelector
-	(*SecretKeySelector)(nil),                 // 48: k3sm.runtime.v1.SecretKeySelector
-	(*SandboxProfile)(nil),                    // 49: k3sm.runtime.v1.SandboxProfile
-	(*ImageManifest)(nil),                     // 50: k3sm.runtime.v1.ImageManifest
-	(*Descriptor)(nil),                        // 51: k3sm.runtime.v1.Descriptor
-	(*Platform)(nil),                          // 52: k3sm.runtime.v1.Platform
-	(*PodStatus)(nil),                         // 53: k3sm.runtime.v1.PodStatus
-	(*PodCondition)(nil),                      // 54: k3sm.runtime.v1.PodCondition
-	(*ContainerStatus)(nil),                   // 55: k3sm.runtime.v1.ContainerStatus
-	(*ImagePullOutcome)(nil),                  // 56: k3sm.runtime.v1.ImagePullOutcome
-	(*VolumeMountStatus)(nil),                 // 57: k3sm.runtime.v1.VolumeMountStatus
-	(*ContainerUser)(nil),                     // 58: k3sm.runtime.v1.ContainerUser
-	(*LinuxContainerUser)(nil),                // 59: k3sm.runtime.v1.LinuxContainerUser
-	(*ContainerState)(nil),                    // 60: k3sm.runtime.v1.ContainerState
-	(*ContainerStateWaiting)(nil),             // 61: k3sm.runtime.v1.ContainerStateWaiting
-	(*ContainerStateRunning)(nil),             // 62: k3sm.runtime.v1.ContainerStateRunning
-	(*ContainerStateTerminated)(nil),          // 63: k3sm.runtime.v1.ContainerStateTerminated
-	(*ResourceLimit)(nil),                     // 64: k3sm.runtime.v1.ResourceLimit
-	(*ResourceList)(nil),                      // 65: k3sm.runtime.v1.ResourceList
-	(*ResourceRequirements)(nil),              // 66: k3sm.runtime.v1.ResourceRequirements
-	(*PodStats)(nil),                          // 67: k3sm.runtime.v1.PodStats
-	(*ProcessStats)(nil),                      // 68: k3sm.runtime.v1.ProcessStats
-	(*ContainerStats)(nil),                    // 69: k3sm.runtime.v1.ContainerStats
-	(*CPUStats)(nil),                          // 70: k3sm.runtime.v1.CPUStats
-	(*MemoryStats)(nil),                       // 71: k3sm.runtime.v1.MemoryStats
-	(*CreatePodRequest)(nil),                  // 72: k3sm.runtime.v1.CreatePodRequest
-	(*CreatePodResponse)(nil),                 // 73: k3sm.runtime.v1.CreatePodResponse
-	(*DeletePodRequest)(nil),                  // 74: k3sm.runtime.v1.DeletePodRequest
-	(*DeletePodResponse)(nil),                 // 75: k3sm.runtime.v1.DeletePodResponse
-	(*UpdatePodRequest)(nil),                  // 76: k3sm.runtime.v1.UpdatePodRequest
-	(*UpdatePodResponse)(nil),                 // 77: k3sm.runtime.v1.UpdatePodResponse
-	(*WatchPodStatusRequest)(nil),             // 78: k3sm.runtime.v1.WatchPodStatusRequest
-	(*PodStatusEvent)(nil),                    // 79: k3sm.runtime.v1.PodStatusEvent
-	(*GetPodStatusRequest)(nil),               // 80: k3sm.runtime.v1.GetPodStatusRequest
-	(*GetPodStatusResponse)(nil),              // 81: k3sm.runtime.v1.GetPodStatusResponse
-	(*GetLogsRequest)(nil),                    // 82: k3sm.runtime.v1.GetLogsRequest
-	(*LogEntry)(nil),                          // 83: k3sm.runtime.v1.LogEntry
-	(*ExecRequest)(nil),                       // 84: k3sm.runtime.v1.ExecRequest
-	(*ExecResponse)(nil),                      // 85: k3sm.runtime.v1.ExecResponse
-	(*ExecResult)(nil),                        // 86: k3sm.runtime.v1.ExecResult
-	(*AttachRequest)(nil),                     // 87: k3sm.runtime.v1.AttachRequest
-	(*AttachResponse)(nil),                    // 88: k3sm.runtime.v1.AttachResponse
-	(*PortForwardRequest)(nil),                // 89: k3sm.runtime.v1.PortForwardRequest
-	(*PortForwardResponse)(nil),               // 90: k3sm.runtime.v1.PortForwardResponse
-	(*TerminalSize)(nil),                      // 91: k3sm.runtime.v1.TerminalSize
-	(*GetRuntimeInfoRequest)(nil),             // 92: k3sm.runtime.v1.GetRuntimeInfoRequest
-	(*GetRuntimeInfoResponse)(nil),            // 93: k3sm.runtime.v1.GetRuntimeInfoResponse
-	(*GPUFacts)(nil),                          // 94: k3sm.runtime.v1.GPUFacts
-	(*RuntimeCondition)(nil),                  // 95: k3sm.runtime.v1.RuntimeCondition
-	(*ListPodStatsRequest)(nil),               // 96: k3sm.runtime.v1.ListPodStatsRequest
-	(*ListPodStatsResponse)(nil),              // 97: k3sm.runtime.v1.ListPodStatsResponse
-	(*RestartContainerRequest)(nil),           // 98: k3sm.runtime.v1.RestartContainerRequest
-	(*RestartContainerResponse)(nil),          // 99: k3sm.runtime.v1.RestartContainerResponse
-	(*StartContainerRequest)(nil),             // 100: k3sm.runtime.v1.StartContainerRequest
-	(*StartContainerResponse)(nil),            // 101: k3sm.runtime.v1.StartContainerResponse
-	(*ReopenContainerLogRequest)(nil),         // 102: k3sm.runtime.v1.ReopenContainerLogRequest
-	(*ReopenContainerLogResponse)(nil),        // 103: k3sm.runtime.v1.ReopenContainerLogResponse
-	(*StopContainerRequest)(nil),              // 104: k3sm.runtime.v1.StopContainerRequest
-	(*StopContainerResponse)(nil),             // 105: k3sm.runtime.v1.StopContainerResponse
-	nil,                                       // 106: k3sm.runtime.v1.PodBox.LabelsEntry
-	nil,                                       // 107: k3sm.runtime.v1.PodBox.AnnotationsEntry
-	nil,                                       // 108: k3sm.runtime.v1.ImageManifest.AnnotationsEntry
-	nil,                                       // 109: k3sm.runtime.v1.Descriptor.AnnotationsEntry
-	nil,                                       // 110: k3sm.runtime.v1.ResourceList.QuantitiesEntry
-	(*timestamppb.Timestamp)(nil),             // 111: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),               // 112: google.protobuf.Duration
-	(*status.Status)(nil),                     // 113: google.rpc.Status
+	(SessionPhase)(0),                         // 10: k3sm.runtime.v1.SessionPhase
+	(SessionEndReason)(0),                     // 11: k3sm.runtime.v1.SessionEndReason
+	(SessionSeatClaimMode)(0),                 // 12: k3sm.runtime.v1.SessionSeatClaimMode
+	(SessionRefusal)(0),                       // 13: k3sm.runtime.v1.SessionRefusal
+	(*PodBox)(nil),                            // 14: k3sm.runtime.v1.PodBox
+	(*WasmSignature)(nil),                     // 15: k3sm.runtime.v1.WasmSignature
+	(*Volume)(nil),                            // 16: k3sm.runtime.v1.Volume
+	(*ConfigMapVolumeSource)(nil),             // 17: k3sm.runtime.v1.ConfigMapVolumeSource
+	(*SecretVolumeSource)(nil),                // 18: k3sm.runtime.v1.SecretVolumeSource
+	(*EmptyDirVolumeSource)(nil),              // 19: k3sm.runtime.v1.EmptyDirVolumeSource
+	(*DownwardAPIVolumeSource)(nil),           // 20: k3sm.runtime.v1.DownwardAPIVolumeSource
+	(*DownwardAPIVolumeFile)(nil),             // 21: k3sm.runtime.v1.DownwardAPIVolumeFile
+	(*ProjectedVolumeSource)(nil),             // 22: k3sm.runtime.v1.ProjectedVolumeSource
+	(*VolumeProjection)(nil),                  // 23: k3sm.runtime.v1.VolumeProjection
+	(*ConfigMapProjection)(nil),               // 24: k3sm.runtime.v1.ConfigMapProjection
+	(*SecretProjection)(nil),                  // 25: k3sm.runtime.v1.SecretProjection
+	(*DownwardAPIProjection)(nil),             // 26: k3sm.runtime.v1.DownwardAPIProjection
+	(*ServiceAccountTokenProjection)(nil),     // 27: k3sm.runtime.v1.ServiceAccountTokenProjection
+	(*KeyToPath)(nil),                         // 28: k3sm.runtime.v1.KeyToPath
+	(*PersistentVolumeClaimVolumeSource)(nil), // 29: k3sm.runtime.v1.PersistentVolumeClaimVolumeSource
+	(*HostPathVolumeSource)(nil),              // 30: k3sm.runtime.v1.HostPathVolumeSource
+	(*ExposeVolumeSource)(nil),                // 31: k3sm.runtime.v1.ExposeVolumeSource
+	(*ImageVolumeSource)(nil),                 // 32: k3sm.runtime.v1.ImageVolumeSource
+	(*PodSecurityContext)(nil),                // 33: k3sm.runtime.v1.PodSecurityContext
+	(*LocalObjectReference)(nil),              // 34: k3sm.runtime.v1.LocalObjectReference
+	(*Container)(nil),                         // 35: k3sm.runtime.v1.Container
+	(*EnvVar)(nil),                            // 36: k3sm.runtime.v1.EnvVar
+	(*VolumeMount)(nil),                       // 37: k3sm.runtime.v1.VolumeMount
+	(*ContainerPort)(nil),                     // 38: k3sm.runtime.v1.ContainerPort
+	(*Probe)(nil),                             // 39: k3sm.runtime.v1.Probe
+	(*HTTPGetAction)(nil),                     // 40: k3sm.runtime.v1.HTTPGetAction
+	(*HTTPHeader)(nil),                        // 41: k3sm.runtime.v1.HTTPHeader
+	(*TCPSocketAction)(nil),                   // 42: k3sm.runtime.v1.TCPSocketAction
+	(*ExecAction)(nil),                        // 43: k3sm.runtime.v1.ExecAction
+	(*IntOrString)(nil),                       // 44: k3sm.runtime.v1.IntOrString
+	(*SecurityContext)(nil),                   // 45: k3sm.runtime.v1.SecurityContext
+	(*EnvFromSource)(nil),                     // 46: k3sm.runtime.v1.EnvFromSource
+	(*ConfigMapEnvSource)(nil),                // 47: k3sm.runtime.v1.ConfigMapEnvSource
+	(*SecretEnvSource)(nil),                   // 48: k3sm.runtime.v1.SecretEnvSource
+	(*EnvVarSource)(nil),                      // 49: k3sm.runtime.v1.EnvVarSource
+	(*ObjectFieldSelector)(nil),               // 50: k3sm.runtime.v1.ObjectFieldSelector
+	(*ConfigMapKeySelector)(nil),              // 51: k3sm.runtime.v1.ConfigMapKeySelector
+	(*SecretKeySelector)(nil),                 // 52: k3sm.runtime.v1.SecretKeySelector
+	(*SandboxProfile)(nil),                    // 53: k3sm.runtime.v1.SandboxProfile
+	(*ImageManifest)(nil),                     // 54: k3sm.runtime.v1.ImageManifest
+	(*Descriptor)(nil),                        // 55: k3sm.runtime.v1.Descriptor
+	(*Platform)(nil),                          // 56: k3sm.runtime.v1.Platform
+	(*PodStatus)(nil),                         // 57: k3sm.runtime.v1.PodStatus
+	(*PodCondition)(nil),                      // 58: k3sm.runtime.v1.PodCondition
+	(*ContainerStatus)(nil),                   // 59: k3sm.runtime.v1.ContainerStatus
+	(*ImagePullOutcome)(nil),                  // 60: k3sm.runtime.v1.ImagePullOutcome
+	(*VolumeMountStatus)(nil),                 // 61: k3sm.runtime.v1.VolumeMountStatus
+	(*ContainerUser)(nil),                     // 62: k3sm.runtime.v1.ContainerUser
+	(*LinuxContainerUser)(nil),                // 63: k3sm.runtime.v1.LinuxContainerUser
+	(*ContainerState)(nil),                    // 64: k3sm.runtime.v1.ContainerState
+	(*ContainerStateWaiting)(nil),             // 65: k3sm.runtime.v1.ContainerStateWaiting
+	(*ContainerStateRunning)(nil),             // 66: k3sm.runtime.v1.ContainerStateRunning
+	(*ContainerStateTerminated)(nil),          // 67: k3sm.runtime.v1.ContainerStateTerminated
+	(*ResourceLimit)(nil),                     // 68: k3sm.runtime.v1.ResourceLimit
+	(*ResourceList)(nil),                      // 69: k3sm.runtime.v1.ResourceList
+	(*ResourceRequirements)(nil),              // 70: k3sm.runtime.v1.ResourceRequirements
+	(*PodStats)(nil),                          // 71: k3sm.runtime.v1.PodStats
+	(*ProcessStats)(nil),                      // 72: k3sm.runtime.v1.ProcessStats
+	(*ContainerStats)(nil),                    // 73: k3sm.runtime.v1.ContainerStats
+	(*CPUStats)(nil),                          // 74: k3sm.runtime.v1.CPUStats
+	(*MemoryStats)(nil),                       // 75: k3sm.runtime.v1.MemoryStats
+	(*CreatePodRequest)(nil),                  // 76: k3sm.runtime.v1.CreatePodRequest
+	(*CreatePodResponse)(nil),                 // 77: k3sm.runtime.v1.CreatePodResponse
+	(*DeletePodRequest)(nil),                  // 78: k3sm.runtime.v1.DeletePodRequest
+	(*DeletePodResponse)(nil),                 // 79: k3sm.runtime.v1.DeletePodResponse
+	(*UpdatePodRequest)(nil),                  // 80: k3sm.runtime.v1.UpdatePodRequest
+	(*UpdatePodResponse)(nil),                 // 81: k3sm.runtime.v1.UpdatePodResponse
+	(*WatchPodStatusRequest)(nil),             // 82: k3sm.runtime.v1.WatchPodStatusRequest
+	(*PodStatusEvent)(nil),                    // 83: k3sm.runtime.v1.PodStatusEvent
+	(*GetPodStatusRequest)(nil),               // 84: k3sm.runtime.v1.GetPodStatusRequest
+	(*GetPodStatusResponse)(nil),              // 85: k3sm.runtime.v1.GetPodStatusResponse
+	(*GetLogsRequest)(nil),                    // 86: k3sm.runtime.v1.GetLogsRequest
+	(*LogEntry)(nil),                          // 87: k3sm.runtime.v1.LogEntry
+	(*ExecRequest)(nil),                       // 88: k3sm.runtime.v1.ExecRequest
+	(*ExecResponse)(nil),                      // 89: k3sm.runtime.v1.ExecResponse
+	(*ExecResult)(nil),                        // 90: k3sm.runtime.v1.ExecResult
+	(*AttachRequest)(nil),                     // 91: k3sm.runtime.v1.AttachRequest
+	(*AttachResponse)(nil),                    // 92: k3sm.runtime.v1.AttachResponse
+	(*PortForwardRequest)(nil),                // 93: k3sm.runtime.v1.PortForwardRequest
+	(*PortForwardResponse)(nil),               // 94: k3sm.runtime.v1.PortForwardResponse
+	(*TerminalSize)(nil),                      // 95: k3sm.runtime.v1.TerminalSize
+	(*GetRuntimeInfoRequest)(nil),             // 96: k3sm.runtime.v1.GetRuntimeInfoRequest
+	(*GetRuntimeInfoResponse)(nil),            // 97: k3sm.runtime.v1.GetRuntimeInfoResponse
+	(*GPUFacts)(nil),                          // 98: k3sm.runtime.v1.GPUFacts
+	(*RuntimeCondition)(nil),                  // 99: k3sm.runtime.v1.RuntimeCondition
+	(*ListPodStatsRequest)(nil),               // 100: k3sm.runtime.v1.ListPodStatsRequest
+	(*ListPodStatsResponse)(nil),              // 101: k3sm.runtime.v1.ListPodStatsResponse
+	(*RestartContainerRequest)(nil),           // 102: k3sm.runtime.v1.RestartContainerRequest
+	(*RestartContainerResponse)(nil),          // 103: k3sm.runtime.v1.RestartContainerResponse
+	(*StartContainerRequest)(nil),             // 104: k3sm.runtime.v1.StartContainerRequest
+	(*StartContainerResponse)(nil),            // 105: k3sm.runtime.v1.StartContainerResponse
+	(*ReopenContainerLogRequest)(nil),         // 106: k3sm.runtime.v1.ReopenContainerLogRequest
+	(*ReopenContainerLogResponse)(nil),        // 107: k3sm.runtime.v1.ReopenContainerLogResponse
+	(*StopContainerRequest)(nil),              // 108: k3sm.runtime.v1.StopContainerRequest
+	(*StopContainerResponse)(nil),             // 109: k3sm.runtime.v1.StopContainerResponse
+	(*SessionSubject)(nil),                    // 110: k3sm.runtime.v1.SessionSubject
+	(*OpenSessionRequest)(nil),                // 111: k3sm.runtime.v1.OpenSessionRequest
+	(*TerminalOptions)(nil),                   // 112: k3sm.runtime.v1.TerminalOptions
+	(*OpenSessionResponse)(nil),               // 113: k3sm.runtime.v1.OpenSessionResponse
+	(*SessionStatus)(nil),                     // 114: k3sm.runtime.v1.SessionStatus
+	(*TerminalDetail)(nil),                    // 115: k3sm.runtime.v1.TerminalDetail
+	(*SessionExit)(nil),                       // 116: k3sm.runtime.v1.SessionExit
+	(*SessionAttachment)(nil),                 // 117: k3sm.runtime.v1.SessionAttachment
+	(*SessionSeat)(nil),                       // 118: k3sm.runtime.v1.SessionSeat
+	(*AttachSessionRequest)(nil),              // 119: k3sm.runtime.v1.AttachSessionRequest
+	(*AttachSessionStart)(nil),                // 120: k3sm.runtime.v1.AttachSessionStart
+	(*SessionSeatClaim)(nil),                  // 121: k3sm.runtime.v1.SessionSeatClaim
+	(*SessionInput)(nil),                      // 122: k3sm.runtime.v1.SessionInput
+	(*TakeSessionSeat)(nil),                   // 123: k3sm.runtime.v1.TakeSessionSeat
+	(*ReleaseSessionSeat)(nil),                // 124: k3sm.runtime.v1.ReleaseSessionSeat
+	(*CloseSessionInput)(nil),                 // 125: k3sm.runtime.v1.CloseSessionInput
+	(*TerminalFrame)(nil),                     // 126: k3sm.runtime.v1.TerminalFrame
+	(*AttachSessionResponse)(nil),             // 127: k3sm.runtime.v1.AttachSessionResponse
+	(*SessionAttached)(nil),                   // 128: k3sm.runtime.v1.SessionAttached
+	(*SessionOutput)(nil),                     // 129: k3sm.runtime.v1.SessionOutput
+	(*SessionGap)(nil),                        // 130: k3sm.runtime.v1.SessionGap
+	(*SessionAttachments)(nil),                // 131: k3sm.runtime.v1.SessionAttachments
+	(*SessionAck)(nil),                        // 132: k3sm.runtime.v1.SessionAck
+	(*SessionRefused)(nil),                    // 133: k3sm.runtime.v1.SessionRefused
+	(*SessionEnded)(nil),                      // 134: k3sm.runtime.v1.SessionEnded
+	(*EndSessionRequest)(nil),                 // 135: k3sm.runtime.v1.EndSessionRequest
+	(*EndSessionResponse)(nil),                // 136: k3sm.runtime.v1.EndSessionResponse
+	(*ListSessionsRequest)(nil),               // 137: k3sm.runtime.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),              // 138: k3sm.runtime.v1.ListSessionsResponse
+	nil,                                       // 139: k3sm.runtime.v1.PodBox.LabelsEntry
+	nil,                                       // 140: k3sm.runtime.v1.PodBox.AnnotationsEntry
+	nil,                                       // 141: k3sm.runtime.v1.ImageManifest.AnnotationsEntry
+	nil,                                       // 142: k3sm.runtime.v1.Descriptor.AnnotationsEntry
+	nil,                                       // 143: k3sm.runtime.v1.ResourceList.QuantitiesEntry
+	(*timestamppb.Timestamp)(nil),             // 144: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),               // 145: google.protobuf.Duration
+	(*status.Status)(nil),                     // 146: google.rpc.Status
 }
 var file_runtime_v1_runtime_proto_depIdxs = []int32{
-	31,  // 0: k3sm.runtime.v1.PodBox.init_containers:type_name -> k3sm.runtime.v1.Container
-	31,  // 1: k3sm.runtime.v1.PodBox.containers:type_name -> k3sm.runtime.v1.Container
-	49,  // 2: k3sm.runtime.v1.PodBox.sandbox_profile:type_name -> k3sm.runtime.v1.SandboxProfile
+	35,  // 0: k3sm.runtime.v1.PodBox.init_containers:type_name -> k3sm.runtime.v1.Container
+	35,  // 1: k3sm.runtime.v1.PodBox.containers:type_name -> k3sm.runtime.v1.Container
+	53,  // 2: k3sm.runtime.v1.PodBox.sandbox_profile:type_name -> k3sm.runtime.v1.SandboxProfile
 	3,   // 3: k3sm.runtime.v1.PodBox.signature_policy:type_name -> k3sm.runtime.v1.SignaturePolicy
-	106, // 4: k3sm.runtime.v1.PodBox.labels:type_name -> k3sm.runtime.v1.PodBox.LabelsEntry
-	107, // 5: k3sm.runtime.v1.PodBox.annotations:type_name -> k3sm.runtime.v1.PodBox.AnnotationsEntry
-	12,  // 6: k3sm.runtime.v1.PodBox.volumes:type_name -> k3sm.runtime.v1.Volume
-	29,  // 7: k3sm.runtime.v1.PodBox.pod_security_context:type_name -> k3sm.runtime.v1.PodSecurityContext
-	30,  // 8: k3sm.runtime.v1.PodBox.image_pull_secrets:type_name -> k3sm.runtime.v1.LocalObjectReference
+	139, // 4: k3sm.runtime.v1.PodBox.labels:type_name -> k3sm.runtime.v1.PodBox.LabelsEntry
+	140, // 5: k3sm.runtime.v1.PodBox.annotations:type_name -> k3sm.runtime.v1.PodBox.AnnotationsEntry
+	16,  // 6: k3sm.runtime.v1.PodBox.volumes:type_name -> k3sm.runtime.v1.Volume
+	33,  // 7: k3sm.runtime.v1.PodBox.pod_security_context:type_name -> k3sm.runtime.v1.PodSecurityContext
+	34,  // 8: k3sm.runtime.v1.PodBox.image_pull_secrets:type_name -> k3sm.runtime.v1.LocalObjectReference
 	6,   // 9: k3sm.runtime.v1.PodBox.qos_class:type_name -> k3sm.runtime.v1.QOSClass
-	64,  // 10: k3sm.runtime.v1.PodBox.rlimits:type_name -> k3sm.runtime.v1.ResourceLimit
-	31,  // 11: k3sm.runtime.v1.PodBox.ephemeral_containers:type_name -> k3sm.runtime.v1.Container
-	11,  // 12: k3sm.runtime.v1.PodBox.wasm_signature:type_name -> k3sm.runtime.v1.WasmSignature
-	13,  // 13: k3sm.runtime.v1.Volume.config_map:type_name -> k3sm.runtime.v1.ConfigMapVolumeSource
-	14,  // 14: k3sm.runtime.v1.Volume.secret:type_name -> k3sm.runtime.v1.SecretVolumeSource
-	15,  // 15: k3sm.runtime.v1.Volume.empty_dir:type_name -> k3sm.runtime.v1.EmptyDirVolumeSource
-	16,  // 16: k3sm.runtime.v1.Volume.downward_api:type_name -> k3sm.runtime.v1.DownwardAPIVolumeSource
-	18,  // 17: k3sm.runtime.v1.Volume.projected:type_name -> k3sm.runtime.v1.ProjectedVolumeSource
-	25,  // 18: k3sm.runtime.v1.Volume.persistent_volume_claim:type_name -> k3sm.runtime.v1.PersistentVolumeClaimVolumeSource
-	26,  // 19: k3sm.runtime.v1.Volume.host_path:type_name -> k3sm.runtime.v1.HostPathVolumeSource
-	28,  // 20: k3sm.runtime.v1.Volume.image:type_name -> k3sm.runtime.v1.ImageVolumeSource
-	27,  // 21: k3sm.runtime.v1.Volume.expose:type_name -> k3sm.runtime.v1.ExposeVolumeSource
-	24,  // 22: k3sm.runtime.v1.ConfigMapVolumeSource.items:type_name -> k3sm.runtime.v1.KeyToPath
-	24,  // 23: k3sm.runtime.v1.SecretVolumeSource.items:type_name -> k3sm.runtime.v1.KeyToPath
-	17,  // 24: k3sm.runtime.v1.DownwardAPIVolumeSource.items:type_name -> k3sm.runtime.v1.DownwardAPIVolumeFile
-	46,  // 25: k3sm.runtime.v1.DownwardAPIVolumeFile.field_ref:type_name -> k3sm.runtime.v1.ObjectFieldSelector
-	19,  // 26: k3sm.runtime.v1.ProjectedVolumeSource.sources:type_name -> k3sm.runtime.v1.VolumeProjection
-	20,  // 27: k3sm.runtime.v1.VolumeProjection.config_map:type_name -> k3sm.runtime.v1.ConfigMapProjection
-	21,  // 28: k3sm.runtime.v1.VolumeProjection.secret:type_name -> k3sm.runtime.v1.SecretProjection
-	22,  // 29: k3sm.runtime.v1.VolumeProjection.downward_api:type_name -> k3sm.runtime.v1.DownwardAPIProjection
-	23,  // 30: k3sm.runtime.v1.VolumeProjection.service_account_token:type_name -> k3sm.runtime.v1.ServiceAccountTokenProjection
-	24,  // 31: k3sm.runtime.v1.ConfigMapProjection.items:type_name -> k3sm.runtime.v1.KeyToPath
-	24,  // 32: k3sm.runtime.v1.SecretProjection.items:type_name -> k3sm.runtime.v1.KeyToPath
-	17,  // 33: k3sm.runtime.v1.DownwardAPIProjection.items:type_name -> k3sm.runtime.v1.DownwardAPIVolumeFile
+	68,  // 10: k3sm.runtime.v1.PodBox.rlimits:type_name -> k3sm.runtime.v1.ResourceLimit
+	35,  // 11: k3sm.runtime.v1.PodBox.ephemeral_containers:type_name -> k3sm.runtime.v1.Container
+	15,  // 12: k3sm.runtime.v1.PodBox.wasm_signature:type_name -> k3sm.runtime.v1.WasmSignature
+	17,  // 13: k3sm.runtime.v1.Volume.config_map:type_name -> k3sm.runtime.v1.ConfigMapVolumeSource
+	18,  // 14: k3sm.runtime.v1.Volume.secret:type_name -> k3sm.runtime.v1.SecretVolumeSource
+	19,  // 15: k3sm.runtime.v1.Volume.empty_dir:type_name -> k3sm.runtime.v1.EmptyDirVolumeSource
+	20,  // 16: k3sm.runtime.v1.Volume.downward_api:type_name -> k3sm.runtime.v1.DownwardAPIVolumeSource
+	22,  // 17: k3sm.runtime.v1.Volume.projected:type_name -> k3sm.runtime.v1.ProjectedVolumeSource
+	29,  // 18: k3sm.runtime.v1.Volume.persistent_volume_claim:type_name -> k3sm.runtime.v1.PersistentVolumeClaimVolumeSource
+	30,  // 19: k3sm.runtime.v1.Volume.host_path:type_name -> k3sm.runtime.v1.HostPathVolumeSource
+	32,  // 20: k3sm.runtime.v1.Volume.image:type_name -> k3sm.runtime.v1.ImageVolumeSource
+	31,  // 21: k3sm.runtime.v1.Volume.expose:type_name -> k3sm.runtime.v1.ExposeVolumeSource
+	28,  // 22: k3sm.runtime.v1.ConfigMapVolumeSource.items:type_name -> k3sm.runtime.v1.KeyToPath
+	28,  // 23: k3sm.runtime.v1.SecretVolumeSource.items:type_name -> k3sm.runtime.v1.KeyToPath
+	21,  // 24: k3sm.runtime.v1.DownwardAPIVolumeSource.items:type_name -> k3sm.runtime.v1.DownwardAPIVolumeFile
+	50,  // 25: k3sm.runtime.v1.DownwardAPIVolumeFile.field_ref:type_name -> k3sm.runtime.v1.ObjectFieldSelector
+	23,  // 26: k3sm.runtime.v1.ProjectedVolumeSource.sources:type_name -> k3sm.runtime.v1.VolumeProjection
+	24,  // 27: k3sm.runtime.v1.VolumeProjection.config_map:type_name -> k3sm.runtime.v1.ConfigMapProjection
+	25,  // 28: k3sm.runtime.v1.VolumeProjection.secret:type_name -> k3sm.runtime.v1.SecretProjection
+	26,  // 29: k3sm.runtime.v1.VolumeProjection.downward_api:type_name -> k3sm.runtime.v1.DownwardAPIProjection
+	27,  // 30: k3sm.runtime.v1.VolumeProjection.service_account_token:type_name -> k3sm.runtime.v1.ServiceAccountTokenProjection
+	28,  // 31: k3sm.runtime.v1.ConfigMapProjection.items:type_name -> k3sm.runtime.v1.KeyToPath
+	28,  // 32: k3sm.runtime.v1.SecretProjection.items:type_name -> k3sm.runtime.v1.KeyToPath
+	21,  // 33: k3sm.runtime.v1.DownwardAPIProjection.items:type_name -> k3sm.runtime.v1.DownwardAPIVolumeFile
 	1,   // 34: k3sm.runtime.v1.ImageVolumeSource.pull_policy:type_name -> k3sm.runtime.v1.ImagePullPolicy
-	32,  // 35: k3sm.runtime.v1.Container.env:type_name -> k3sm.runtime.v1.EnvVar
-	33,  // 36: k3sm.runtime.v1.Container.volume_mounts:type_name -> k3sm.runtime.v1.VolumeMount
-	34,  // 37: k3sm.runtime.v1.Container.ports:type_name -> k3sm.runtime.v1.ContainerPort
-	35,  // 38: k3sm.runtime.v1.Container.liveness_probe:type_name -> k3sm.runtime.v1.Probe
-	35,  // 39: k3sm.runtime.v1.Container.readiness_probe:type_name -> k3sm.runtime.v1.Probe
-	35,  // 40: k3sm.runtime.v1.Container.startup_probe:type_name -> k3sm.runtime.v1.Probe
-	41,  // 41: k3sm.runtime.v1.Container.security_context:type_name -> k3sm.runtime.v1.SecurityContext
-	42,  // 42: k3sm.runtime.v1.Container.env_from:type_name -> k3sm.runtime.v1.EnvFromSource
+	36,  // 35: k3sm.runtime.v1.Container.env:type_name -> k3sm.runtime.v1.EnvVar
+	37,  // 36: k3sm.runtime.v1.Container.volume_mounts:type_name -> k3sm.runtime.v1.VolumeMount
+	38,  // 37: k3sm.runtime.v1.Container.ports:type_name -> k3sm.runtime.v1.ContainerPort
+	39,  // 38: k3sm.runtime.v1.Container.liveness_probe:type_name -> k3sm.runtime.v1.Probe
+	39,  // 39: k3sm.runtime.v1.Container.readiness_probe:type_name -> k3sm.runtime.v1.Probe
+	39,  // 40: k3sm.runtime.v1.Container.startup_probe:type_name -> k3sm.runtime.v1.Probe
+	45,  // 41: k3sm.runtime.v1.Container.security_context:type_name -> k3sm.runtime.v1.SecurityContext
+	46,  // 42: k3sm.runtime.v1.Container.env_from:type_name -> k3sm.runtime.v1.EnvFromSource
 	0,   // 43: k3sm.runtime.v1.Container.restart_policy:type_name -> k3sm.runtime.v1.ContainerRestartPolicy
-	52,  // 44: k3sm.runtime.v1.Container.image_platform:type_name -> k3sm.runtime.v1.Platform
+	56,  // 44: k3sm.runtime.v1.Container.image_platform:type_name -> k3sm.runtime.v1.Platform
 	1,   // 45: k3sm.runtime.v1.Container.image_pull_policy:type_name -> k3sm.runtime.v1.ImagePullPolicy
-	45,  // 46: k3sm.runtime.v1.EnvVar.value_from:type_name -> k3sm.runtime.v1.EnvVarSource
-	36,  // 47: k3sm.runtime.v1.Probe.http_get:type_name -> k3sm.runtime.v1.HTTPGetAction
-	38,  // 48: k3sm.runtime.v1.Probe.tcp_socket:type_name -> k3sm.runtime.v1.TCPSocketAction
-	39,  // 49: k3sm.runtime.v1.Probe.exec:type_name -> k3sm.runtime.v1.ExecAction
-	40,  // 50: k3sm.runtime.v1.HTTPGetAction.port:type_name -> k3sm.runtime.v1.IntOrString
-	37,  // 51: k3sm.runtime.v1.HTTPGetAction.http_headers:type_name -> k3sm.runtime.v1.HTTPHeader
-	40,  // 52: k3sm.runtime.v1.TCPSocketAction.port:type_name -> k3sm.runtime.v1.IntOrString
-	43,  // 53: k3sm.runtime.v1.EnvFromSource.config_map_ref:type_name -> k3sm.runtime.v1.ConfigMapEnvSource
-	44,  // 54: k3sm.runtime.v1.EnvFromSource.secret_ref:type_name -> k3sm.runtime.v1.SecretEnvSource
-	46,  // 55: k3sm.runtime.v1.EnvVarSource.field_ref:type_name -> k3sm.runtime.v1.ObjectFieldSelector
-	47,  // 56: k3sm.runtime.v1.EnvVarSource.config_map_key_ref:type_name -> k3sm.runtime.v1.ConfigMapKeySelector
-	48,  // 57: k3sm.runtime.v1.EnvVarSource.secret_key_ref:type_name -> k3sm.runtime.v1.SecretKeySelector
+	49,  // 46: k3sm.runtime.v1.EnvVar.value_from:type_name -> k3sm.runtime.v1.EnvVarSource
+	40,  // 47: k3sm.runtime.v1.Probe.http_get:type_name -> k3sm.runtime.v1.HTTPGetAction
+	42,  // 48: k3sm.runtime.v1.Probe.tcp_socket:type_name -> k3sm.runtime.v1.TCPSocketAction
+	43,  // 49: k3sm.runtime.v1.Probe.exec:type_name -> k3sm.runtime.v1.ExecAction
+	44,  // 50: k3sm.runtime.v1.HTTPGetAction.port:type_name -> k3sm.runtime.v1.IntOrString
+	41,  // 51: k3sm.runtime.v1.HTTPGetAction.http_headers:type_name -> k3sm.runtime.v1.HTTPHeader
+	44,  // 52: k3sm.runtime.v1.TCPSocketAction.port:type_name -> k3sm.runtime.v1.IntOrString
+	47,  // 53: k3sm.runtime.v1.EnvFromSource.config_map_ref:type_name -> k3sm.runtime.v1.ConfigMapEnvSource
+	48,  // 54: k3sm.runtime.v1.EnvFromSource.secret_ref:type_name -> k3sm.runtime.v1.SecretEnvSource
+	50,  // 55: k3sm.runtime.v1.EnvVarSource.field_ref:type_name -> k3sm.runtime.v1.ObjectFieldSelector
+	51,  // 56: k3sm.runtime.v1.EnvVarSource.config_map_key_ref:type_name -> k3sm.runtime.v1.ConfigMapKeySelector
+	52,  // 57: k3sm.runtime.v1.EnvVarSource.secret_key_ref:type_name -> k3sm.runtime.v1.SecretKeySelector
 	2,   // 58: k3sm.runtime.v1.SandboxProfile.backend:type_name -> k3sm.runtime.v1.SandboxBackend
-	51,  // 59: k3sm.runtime.v1.ImageManifest.config:type_name -> k3sm.runtime.v1.Descriptor
-	51,  // 60: k3sm.runtime.v1.ImageManifest.layers:type_name -> k3sm.runtime.v1.Descriptor
-	108, // 61: k3sm.runtime.v1.ImageManifest.annotations:type_name -> k3sm.runtime.v1.ImageManifest.AnnotationsEntry
-	52,  // 62: k3sm.runtime.v1.ImageManifest.platform:type_name -> k3sm.runtime.v1.Platform
-	109, // 63: k3sm.runtime.v1.Descriptor.annotations:type_name -> k3sm.runtime.v1.Descriptor.AnnotationsEntry
-	52,  // 64: k3sm.runtime.v1.Descriptor.platform:type_name -> k3sm.runtime.v1.Platform
+	55,  // 59: k3sm.runtime.v1.ImageManifest.config:type_name -> k3sm.runtime.v1.Descriptor
+	55,  // 60: k3sm.runtime.v1.ImageManifest.layers:type_name -> k3sm.runtime.v1.Descriptor
+	141, // 61: k3sm.runtime.v1.ImageManifest.annotations:type_name -> k3sm.runtime.v1.ImageManifest.AnnotationsEntry
+	56,  // 62: k3sm.runtime.v1.ImageManifest.platform:type_name -> k3sm.runtime.v1.Platform
+	142, // 63: k3sm.runtime.v1.Descriptor.annotations:type_name -> k3sm.runtime.v1.Descriptor.AnnotationsEntry
+	56,  // 64: k3sm.runtime.v1.Descriptor.platform:type_name -> k3sm.runtime.v1.Platform
 	4,   // 65: k3sm.runtime.v1.PodStatus.phase:type_name -> k3sm.runtime.v1.PodPhase
-	54,  // 66: k3sm.runtime.v1.PodStatus.conditions:type_name -> k3sm.runtime.v1.PodCondition
-	111, // 67: k3sm.runtime.v1.PodStatus.start_time:type_name -> google.protobuf.Timestamp
-	55,  // 68: k3sm.runtime.v1.PodStatus.init_container_statuses:type_name -> k3sm.runtime.v1.ContainerStatus
-	55,  // 69: k3sm.runtime.v1.PodStatus.container_statuses:type_name -> k3sm.runtime.v1.ContainerStatus
-	55,  // 70: k3sm.runtime.v1.PodStatus.ephemeral_container_statuses:type_name -> k3sm.runtime.v1.ContainerStatus
+	58,  // 66: k3sm.runtime.v1.PodStatus.conditions:type_name -> k3sm.runtime.v1.PodCondition
+	144, // 67: k3sm.runtime.v1.PodStatus.start_time:type_name -> google.protobuf.Timestamp
+	59,  // 68: k3sm.runtime.v1.PodStatus.init_container_statuses:type_name -> k3sm.runtime.v1.ContainerStatus
+	59,  // 69: k3sm.runtime.v1.PodStatus.container_statuses:type_name -> k3sm.runtime.v1.ContainerStatus
+	59,  // 70: k3sm.runtime.v1.PodStatus.ephemeral_container_statuses:type_name -> k3sm.runtime.v1.ContainerStatus
 	5,   // 71: k3sm.runtime.v1.PodCondition.status:type_name -> k3sm.runtime.v1.ConditionStatus
-	111, // 72: k3sm.runtime.v1.PodCondition.last_probe_time:type_name -> google.protobuf.Timestamp
-	111, // 73: k3sm.runtime.v1.PodCondition.last_transition_time:type_name -> google.protobuf.Timestamp
-	60,  // 74: k3sm.runtime.v1.ContainerStatus.state:type_name -> k3sm.runtime.v1.ContainerState
-	60,  // 75: k3sm.runtime.v1.ContainerStatus.last_termination_state:type_name -> k3sm.runtime.v1.ContainerState
-	57,  // 76: k3sm.runtime.v1.ContainerStatus.volume_mounts:type_name -> k3sm.runtime.v1.VolumeMountStatus
-	58,  // 77: k3sm.runtime.v1.ContainerStatus.user:type_name -> k3sm.runtime.v1.ContainerUser
-	56,  // 78: k3sm.runtime.v1.ContainerStatus.image_pull:type_name -> k3sm.runtime.v1.ImagePullOutcome
-	66,  // 79: k3sm.runtime.v1.ContainerStatus.resources:type_name -> k3sm.runtime.v1.ResourceRequirements
-	65,  // 80: k3sm.runtime.v1.ContainerStatus.allocated_resources:type_name -> k3sm.runtime.v1.ResourceList
-	112, // 81: k3sm.runtime.v1.ImagePullOutcome.duration:type_name -> google.protobuf.Duration
-	59,  // 82: k3sm.runtime.v1.ContainerUser.linux:type_name -> k3sm.runtime.v1.LinuxContainerUser
-	61,  // 83: k3sm.runtime.v1.ContainerState.waiting:type_name -> k3sm.runtime.v1.ContainerStateWaiting
-	62,  // 84: k3sm.runtime.v1.ContainerState.running:type_name -> k3sm.runtime.v1.ContainerStateRunning
-	63,  // 85: k3sm.runtime.v1.ContainerState.terminated:type_name -> k3sm.runtime.v1.ContainerStateTerminated
+	144, // 72: k3sm.runtime.v1.PodCondition.last_probe_time:type_name -> google.protobuf.Timestamp
+	144, // 73: k3sm.runtime.v1.PodCondition.last_transition_time:type_name -> google.protobuf.Timestamp
+	64,  // 74: k3sm.runtime.v1.ContainerStatus.state:type_name -> k3sm.runtime.v1.ContainerState
+	64,  // 75: k3sm.runtime.v1.ContainerStatus.last_termination_state:type_name -> k3sm.runtime.v1.ContainerState
+	61,  // 76: k3sm.runtime.v1.ContainerStatus.volume_mounts:type_name -> k3sm.runtime.v1.VolumeMountStatus
+	62,  // 77: k3sm.runtime.v1.ContainerStatus.user:type_name -> k3sm.runtime.v1.ContainerUser
+	60,  // 78: k3sm.runtime.v1.ContainerStatus.image_pull:type_name -> k3sm.runtime.v1.ImagePullOutcome
+	70,  // 79: k3sm.runtime.v1.ContainerStatus.resources:type_name -> k3sm.runtime.v1.ResourceRequirements
+	69,  // 80: k3sm.runtime.v1.ContainerStatus.allocated_resources:type_name -> k3sm.runtime.v1.ResourceList
+	145, // 81: k3sm.runtime.v1.ImagePullOutcome.duration:type_name -> google.protobuf.Duration
+	63,  // 82: k3sm.runtime.v1.ContainerUser.linux:type_name -> k3sm.runtime.v1.LinuxContainerUser
+	65,  // 83: k3sm.runtime.v1.ContainerState.waiting:type_name -> k3sm.runtime.v1.ContainerStateWaiting
+	66,  // 84: k3sm.runtime.v1.ContainerState.running:type_name -> k3sm.runtime.v1.ContainerStateRunning
+	67,  // 85: k3sm.runtime.v1.ContainerState.terminated:type_name -> k3sm.runtime.v1.ContainerStateTerminated
 	9,   // 86: k3sm.runtime.v1.ContainerStateWaiting.failure_reason:type_name -> k3sm.runtime.v1.FailureReason
-	111, // 87: k3sm.runtime.v1.ContainerStateRunning.started_at:type_name -> google.protobuf.Timestamp
-	111, // 88: k3sm.runtime.v1.ContainerStateTerminated.started_at:type_name -> google.protobuf.Timestamp
-	111, // 89: k3sm.runtime.v1.ContainerStateTerminated.finished_at:type_name -> google.protobuf.Timestamp
-	110, // 90: k3sm.runtime.v1.ResourceList.quantities:type_name -> k3sm.runtime.v1.ResourceList.QuantitiesEntry
-	65,  // 91: k3sm.runtime.v1.ResourceRequirements.limits:type_name -> k3sm.runtime.v1.ResourceList
-	65,  // 92: k3sm.runtime.v1.ResourceRequirements.requests:type_name -> k3sm.runtime.v1.ResourceList
-	111, // 93: k3sm.runtime.v1.PodStats.timestamp:type_name -> google.protobuf.Timestamp
-	70,  // 94: k3sm.runtime.v1.PodStats.cpu:type_name -> k3sm.runtime.v1.CPUStats
-	71,  // 95: k3sm.runtime.v1.PodStats.memory:type_name -> k3sm.runtime.v1.MemoryStats
-	69,  // 96: k3sm.runtime.v1.PodStats.containers:type_name -> k3sm.runtime.v1.ContainerStats
-	68,  // 97: k3sm.runtime.v1.PodStats.process:type_name -> k3sm.runtime.v1.ProcessStats
-	111, // 98: k3sm.runtime.v1.ContainerStats.timestamp:type_name -> google.protobuf.Timestamp
-	70,  // 99: k3sm.runtime.v1.ContainerStats.cpu:type_name -> k3sm.runtime.v1.CPUStats
-	71,  // 100: k3sm.runtime.v1.ContainerStats.memory:type_name -> k3sm.runtime.v1.MemoryStats
-	111, // 101: k3sm.runtime.v1.CPUStats.timestamp:type_name -> google.protobuf.Timestamp
-	111, // 102: k3sm.runtime.v1.MemoryStats.timestamp:type_name -> google.protobuf.Timestamp
-	10,  // 103: k3sm.runtime.v1.CreatePodRequest.pod:type_name -> k3sm.runtime.v1.PodBox
-	53,  // 104: k3sm.runtime.v1.CreatePodResponse.status:type_name -> k3sm.runtime.v1.PodStatus
-	113, // 105: k3sm.runtime.v1.CreatePodResponse.error:type_name -> google.rpc.Status
+	144, // 87: k3sm.runtime.v1.ContainerStateRunning.started_at:type_name -> google.protobuf.Timestamp
+	144, // 88: k3sm.runtime.v1.ContainerStateTerminated.started_at:type_name -> google.protobuf.Timestamp
+	144, // 89: k3sm.runtime.v1.ContainerStateTerminated.finished_at:type_name -> google.protobuf.Timestamp
+	143, // 90: k3sm.runtime.v1.ResourceList.quantities:type_name -> k3sm.runtime.v1.ResourceList.QuantitiesEntry
+	69,  // 91: k3sm.runtime.v1.ResourceRequirements.limits:type_name -> k3sm.runtime.v1.ResourceList
+	69,  // 92: k3sm.runtime.v1.ResourceRequirements.requests:type_name -> k3sm.runtime.v1.ResourceList
+	144, // 93: k3sm.runtime.v1.PodStats.timestamp:type_name -> google.protobuf.Timestamp
+	74,  // 94: k3sm.runtime.v1.PodStats.cpu:type_name -> k3sm.runtime.v1.CPUStats
+	75,  // 95: k3sm.runtime.v1.PodStats.memory:type_name -> k3sm.runtime.v1.MemoryStats
+	73,  // 96: k3sm.runtime.v1.PodStats.containers:type_name -> k3sm.runtime.v1.ContainerStats
+	72,  // 97: k3sm.runtime.v1.PodStats.process:type_name -> k3sm.runtime.v1.ProcessStats
+	144, // 98: k3sm.runtime.v1.ContainerStats.timestamp:type_name -> google.protobuf.Timestamp
+	74,  // 99: k3sm.runtime.v1.ContainerStats.cpu:type_name -> k3sm.runtime.v1.CPUStats
+	75,  // 100: k3sm.runtime.v1.ContainerStats.memory:type_name -> k3sm.runtime.v1.MemoryStats
+	144, // 101: k3sm.runtime.v1.CPUStats.timestamp:type_name -> google.protobuf.Timestamp
+	144, // 102: k3sm.runtime.v1.MemoryStats.timestamp:type_name -> google.protobuf.Timestamp
+	14,  // 103: k3sm.runtime.v1.CreatePodRequest.pod:type_name -> k3sm.runtime.v1.PodBox
+	57,  // 104: k3sm.runtime.v1.CreatePodResponse.status:type_name -> k3sm.runtime.v1.PodStatus
+	146, // 105: k3sm.runtime.v1.CreatePodResponse.error:type_name -> google.rpc.Status
 	9,   // 106: k3sm.runtime.v1.CreatePodResponse.failure_reason:type_name -> k3sm.runtime.v1.FailureReason
-	113, // 107: k3sm.runtime.v1.DeletePodResponse.error:type_name -> google.rpc.Status
+	146, // 107: k3sm.runtime.v1.DeletePodResponse.error:type_name -> google.rpc.Status
 	9,   // 108: k3sm.runtime.v1.DeletePodResponse.failure_reason:type_name -> k3sm.runtime.v1.FailureReason
-	10,  // 109: k3sm.runtime.v1.UpdatePodRequest.pod:type_name -> k3sm.runtime.v1.PodBox
-	53,  // 110: k3sm.runtime.v1.UpdatePodResponse.status:type_name -> k3sm.runtime.v1.PodStatus
-	113, // 111: k3sm.runtime.v1.UpdatePodResponse.error:type_name -> google.rpc.Status
+	14,  // 109: k3sm.runtime.v1.UpdatePodRequest.pod:type_name -> k3sm.runtime.v1.PodBox
+	57,  // 110: k3sm.runtime.v1.UpdatePodResponse.status:type_name -> k3sm.runtime.v1.PodStatus
+	146, // 111: k3sm.runtime.v1.UpdatePodResponse.error:type_name -> google.rpc.Status
 	9,   // 112: k3sm.runtime.v1.UpdatePodResponse.failure_reason:type_name -> k3sm.runtime.v1.FailureReason
 	7,   // 113: k3sm.runtime.v1.PodStatusEvent.type:type_name -> k3sm.runtime.v1.PodStatusEventType
-	53,  // 114: k3sm.runtime.v1.PodStatusEvent.status:type_name -> k3sm.runtime.v1.PodStatus
-	53,  // 115: k3sm.runtime.v1.GetPodStatusResponse.status:type_name -> k3sm.runtime.v1.PodStatus
-	113, // 116: k3sm.runtime.v1.GetPodStatusResponse.error:type_name -> google.rpc.Status
-	111, // 117: k3sm.runtime.v1.GetLogsRequest.since_time:type_name -> google.protobuf.Timestamp
-	111, // 118: k3sm.runtime.v1.LogEntry.timestamp:type_name -> google.protobuf.Timestamp
+	57,  // 114: k3sm.runtime.v1.PodStatusEvent.status:type_name -> k3sm.runtime.v1.PodStatus
+	57,  // 115: k3sm.runtime.v1.GetPodStatusResponse.status:type_name -> k3sm.runtime.v1.PodStatus
+	146, // 116: k3sm.runtime.v1.GetPodStatusResponse.error:type_name -> google.rpc.Status
+	144, // 117: k3sm.runtime.v1.GetLogsRequest.since_time:type_name -> google.protobuf.Timestamp
+	144, // 118: k3sm.runtime.v1.LogEntry.timestamp:type_name -> google.protobuf.Timestamp
 	8,   // 119: k3sm.runtime.v1.LogEntry.stream:type_name -> k3sm.runtime.v1.LogStream
-	91,  // 120: k3sm.runtime.v1.ExecRequest.resize:type_name -> k3sm.runtime.v1.TerminalSize
-	86,  // 121: k3sm.runtime.v1.ExecResponse.exit:type_name -> k3sm.runtime.v1.ExecResult
-	113, // 122: k3sm.runtime.v1.ExecResult.error:type_name -> google.rpc.Status
-	91,  // 123: k3sm.runtime.v1.AttachRequest.resize:type_name -> k3sm.runtime.v1.TerminalSize
-	86,  // 124: k3sm.runtime.v1.AttachResponse.exit:type_name -> k3sm.runtime.v1.ExecResult
-	113, // 125: k3sm.runtime.v1.PortForwardResponse.error:type_name -> google.rpc.Status
-	95,  // 126: k3sm.runtime.v1.GetRuntimeInfoResponse.conditions:type_name -> k3sm.runtime.v1.RuntimeCondition
-	94,  // 127: k3sm.runtime.v1.GetRuntimeInfoResponse.gpu:type_name -> k3sm.runtime.v1.GPUFacts
+	95,  // 120: k3sm.runtime.v1.ExecRequest.resize:type_name -> k3sm.runtime.v1.TerminalSize
+	90,  // 121: k3sm.runtime.v1.ExecResponse.exit:type_name -> k3sm.runtime.v1.ExecResult
+	146, // 122: k3sm.runtime.v1.ExecResult.error:type_name -> google.rpc.Status
+	95,  // 123: k3sm.runtime.v1.AttachRequest.resize:type_name -> k3sm.runtime.v1.TerminalSize
+	90,  // 124: k3sm.runtime.v1.AttachResponse.exit:type_name -> k3sm.runtime.v1.ExecResult
+	146, // 125: k3sm.runtime.v1.PortForwardResponse.error:type_name -> google.rpc.Status
+	99,  // 126: k3sm.runtime.v1.GetRuntimeInfoResponse.conditions:type_name -> k3sm.runtime.v1.RuntimeCondition
+	98,  // 127: k3sm.runtime.v1.GetRuntimeInfoResponse.gpu:type_name -> k3sm.runtime.v1.GPUFacts
 	5,   // 128: k3sm.runtime.v1.RuntimeCondition.status:type_name -> k3sm.runtime.v1.ConditionStatus
-	67,  // 129: k3sm.runtime.v1.ListPodStatsResponse.pod_stats:type_name -> k3sm.runtime.v1.PodStats
-	55,  // 130: k3sm.runtime.v1.RestartContainerResponse.status:type_name -> k3sm.runtime.v1.ContainerStatus
-	113, // 131: k3sm.runtime.v1.RestartContainerResponse.error:type_name -> google.rpc.Status
+	71,  // 129: k3sm.runtime.v1.ListPodStatsResponse.pod_stats:type_name -> k3sm.runtime.v1.PodStats
+	59,  // 130: k3sm.runtime.v1.RestartContainerResponse.status:type_name -> k3sm.runtime.v1.ContainerStatus
+	146, // 131: k3sm.runtime.v1.RestartContainerResponse.error:type_name -> google.rpc.Status
 	9,   // 132: k3sm.runtime.v1.RestartContainerResponse.failure_reason:type_name -> k3sm.runtime.v1.FailureReason
-	55,  // 133: k3sm.runtime.v1.StartContainerResponse.status:type_name -> k3sm.runtime.v1.ContainerStatus
-	113, // 134: k3sm.runtime.v1.StartContainerResponse.error:type_name -> google.rpc.Status
+	59,  // 133: k3sm.runtime.v1.StartContainerResponse.status:type_name -> k3sm.runtime.v1.ContainerStatus
+	146, // 134: k3sm.runtime.v1.StartContainerResponse.error:type_name -> google.rpc.Status
 	9,   // 135: k3sm.runtime.v1.StartContainerResponse.failure_reason:type_name -> k3sm.runtime.v1.FailureReason
-	55,  // 136: k3sm.runtime.v1.StopContainerResponse.status:type_name -> k3sm.runtime.v1.ContainerStatus
-	113, // 137: k3sm.runtime.v1.StopContainerResponse.error:type_name -> google.rpc.Status
+	59,  // 136: k3sm.runtime.v1.StopContainerResponse.status:type_name -> k3sm.runtime.v1.ContainerStatus
+	146, // 137: k3sm.runtime.v1.StopContainerResponse.error:type_name -> google.rpc.Status
 	9,   // 138: k3sm.runtime.v1.StopContainerResponse.failure_reason:type_name -> k3sm.runtime.v1.FailureReason
-	72,  // 139: k3sm.runtime.v1.Runtime.CreatePod:input_type -> k3sm.runtime.v1.CreatePodRequest
-	74,  // 140: k3sm.runtime.v1.Runtime.DeletePod:input_type -> k3sm.runtime.v1.DeletePodRequest
-	76,  // 141: k3sm.runtime.v1.Runtime.UpdatePod:input_type -> k3sm.runtime.v1.UpdatePodRequest
-	78,  // 142: k3sm.runtime.v1.Runtime.WatchPodStatus:input_type -> k3sm.runtime.v1.WatchPodStatusRequest
-	80,  // 143: k3sm.runtime.v1.Runtime.GetPodStatus:input_type -> k3sm.runtime.v1.GetPodStatusRequest
-	82,  // 144: k3sm.runtime.v1.Runtime.GetLogs:input_type -> k3sm.runtime.v1.GetLogsRequest
-	84,  // 145: k3sm.runtime.v1.Runtime.Exec:input_type -> k3sm.runtime.v1.ExecRequest
-	87,  // 146: k3sm.runtime.v1.Runtime.Attach:input_type -> k3sm.runtime.v1.AttachRequest
-	89,  // 147: k3sm.runtime.v1.Runtime.PortForward:input_type -> k3sm.runtime.v1.PortForwardRequest
-	92,  // 148: k3sm.runtime.v1.Runtime.GetRuntimeInfo:input_type -> k3sm.runtime.v1.GetRuntimeInfoRequest
-	96,  // 149: k3sm.runtime.v1.Runtime.ListPodStats:input_type -> k3sm.runtime.v1.ListPodStatsRequest
-	98,  // 150: k3sm.runtime.v1.Runtime.RestartContainer:input_type -> k3sm.runtime.v1.RestartContainerRequest
-	100, // 151: k3sm.runtime.v1.Runtime.StartContainer:input_type -> k3sm.runtime.v1.StartContainerRequest
-	102, // 152: k3sm.runtime.v1.Runtime.ReopenContainerLog:input_type -> k3sm.runtime.v1.ReopenContainerLogRequest
-	104, // 153: k3sm.runtime.v1.Runtime.StopContainer:input_type -> k3sm.runtime.v1.StopContainerRequest
-	73,  // 154: k3sm.runtime.v1.Runtime.CreatePod:output_type -> k3sm.runtime.v1.CreatePodResponse
-	75,  // 155: k3sm.runtime.v1.Runtime.DeletePod:output_type -> k3sm.runtime.v1.DeletePodResponse
-	77,  // 156: k3sm.runtime.v1.Runtime.UpdatePod:output_type -> k3sm.runtime.v1.UpdatePodResponse
-	79,  // 157: k3sm.runtime.v1.Runtime.WatchPodStatus:output_type -> k3sm.runtime.v1.PodStatusEvent
-	81,  // 158: k3sm.runtime.v1.Runtime.GetPodStatus:output_type -> k3sm.runtime.v1.GetPodStatusResponse
-	83,  // 159: k3sm.runtime.v1.Runtime.GetLogs:output_type -> k3sm.runtime.v1.LogEntry
-	85,  // 160: k3sm.runtime.v1.Runtime.Exec:output_type -> k3sm.runtime.v1.ExecResponse
-	88,  // 161: k3sm.runtime.v1.Runtime.Attach:output_type -> k3sm.runtime.v1.AttachResponse
-	90,  // 162: k3sm.runtime.v1.Runtime.PortForward:output_type -> k3sm.runtime.v1.PortForwardResponse
-	93,  // 163: k3sm.runtime.v1.Runtime.GetRuntimeInfo:output_type -> k3sm.runtime.v1.GetRuntimeInfoResponse
-	97,  // 164: k3sm.runtime.v1.Runtime.ListPodStats:output_type -> k3sm.runtime.v1.ListPodStatsResponse
-	99,  // 165: k3sm.runtime.v1.Runtime.RestartContainer:output_type -> k3sm.runtime.v1.RestartContainerResponse
-	101, // 166: k3sm.runtime.v1.Runtime.StartContainer:output_type -> k3sm.runtime.v1.StartContainerResponse
-	103, // 167: k3sm.runtime.v1.Runtime.ReopenContainerLog:output_type -> k3sm.runtime.v1.ReopenContainerLogResponse
-	105, // 168: k3sm.runtime.v1.Runtime.StopContainer:output_type -> k3sm.runtime.v1.StopContainerResponse
-	154, // [154:169] is the sub-list for method output_type
-	139, // [139:154] is the sub-list for method input_type
-	139, // [139:139] is the sub-list for extension type_name
-	139, // [139:139] is the sub-list for extension extendee
-	0,   // [0:139] is the sub-list for field type_name
+	145, // 139: k3sm.runtime.v1.OpenSessionRequest.idle_ttl:type_name -> google.protobuf.Duration
+	145, // 140: k3sm.runtime.v1.OpenSessionRequest.exit_ttl:type_name -> google.protobuf.Duration
+	110, // 141: k3sm.runtime.v1.OpenSessionRequest.opened_by:type_name -> k3sm.runtime.v1.SessionSubject
+	112, // 142: k3sm.runtime.v1.OpenSessionRequest.terminal:type_name -> k3sm.runtime.v1.TerminalOptions
+	95,  // 143: k3sm.runtime.v1.TerminalOptions.size:type_name -> k3sm.runtime.v1.TerminalSize
+	114, // 144: k3sm.runtime.v1.OpenSessionResponse.status:type_name -> k3sm.runtime.v1.SessionStatus
+	144, // 145: k3sm.runtime.v1.SessionStatus.created_at:type_name -> google.protobuf.Timestamp
+	110, // 146: k3sm.runtime.v1.SessionStatus.opened_by:type_name -> k3sm.runtime.v1.SessionSubject
+	145, // 147: k3sm.runtime.v1.SessionStatus.idle_ttl:type_name -> google.protobuf.Duration
+	10,  // 148: k3sm.runtime.v1.SessionStatus.phase:type_name -> k3sm.runtime.v1.SessionPhase
+	11,  // 149: k3sm.runtime.v1.SessionStatus.end_reason:type_name -> k3sm.runtime.v1.SessionEndReason
+	116, // 150: k3sm.runtime.v1.SessionStatus.exit:type_name -> k3sm.runtime.v1.SessionExit
+	144, // 151: k3sm.runtime.v1.SessionStatus.last_attached_at:type_name -> google.protobuf.Timestamp
+	118, // 152: k3sm.runtime.v1.SessionStatus.seats:type_name -> k3sm.runtime.v1.SessionSeat
+	115, // 153: k3sm.runtime.v1.SessionStatus.terminal:type_name -> k3sm.runtime.v1.TerminalDetail
+	112, // 154: k3sm.runtime.v1.TerminalDetail.options:type_name -> k3sm.runtime.v1.TerminalOptions
+	95,  // 155: k3sm.runtime.v1.TerminalDetail.size:type_name -> k3sm.runtime.v1.TerminalSize
+	144, // 156: k3sm.runtime.v1.SessionExit.finished_at:type_name -> google.protobuf.Timestamp
+	110, // 157: k3sm.runtime.v1.SessionAttachment.subject:type_name -> k3sm.runtime.v1.SessionSubject
+	117, // 158: k3sm.runtime.v1.SessionSeat.holder:type_name -> k3sm.runtime.v1.SessionAttachment
+	120, // 159: k3sm.runtime.v1.AttachSessionRequest.start:type_name -> k3sm.runtime.v1.AttachSessionStart
+	122, // 160: k3sm.runtime.v1.AttachSessionRequest.data:type_name -> k3sm.runtime.v1.SessionInput
+	123, // 161: k3sm.runtime.v1.AttachSessionRequest.take_seat:type_name -> k3sm.runtime.v1.TakeSessionSeat
+	124, // 162: k3sm.runtime.v1.AttachSessionRequest.release_seat:type_name -> k3sm.runtime.v1.ReleaseSessionSeat
+	125, // 163: k3sm.runtime.v1.AttachSessionRequest.close_input:type_name -> k3sm.runtime.v1.CloseSessionInput
+	126, // 164: k3sm.runtime.v1.AttachSessionRequest.terminal:type_name -> k3sm.runtime.v1.TerminalFrame
+	110, // 165: k3sm.runtime.v1.AttachSessionStart.subject:type_name -> k3sm.runtime.v1.SessionSubject
+	121, // 166: k3sm.runtime.v1.AttachSessionStart.seat_claim:type_name -> k3sm.runtime.v1.SessionSeatClaim
+	12,  // 167: k3sm.runtime.v1.SessionSeatClaim.mode:type_name -> k3sm.runtime.v1.SessionSeatClaimMode
+	95,  // 168: k3sm.runtime.v1.TerminalFrame.resize:type_name -> k3sm.runtime.v1.TerminalSize
+	95,  // 169: k3sm.runtime.v1.TerminalFrame.resized:type_name -> k3sm.runtime.v1.TerminalSize
+	128, // 170: k3sm.runtime.v1.AttachSessionResponse.attached:type_name -> k3sm.runtime.v1.SessionAttached
+	129, // 171: k3sm.runtime.v1.AttachSessionResponse.data:type_name -> k3sm.runtime.v1.SessionOutput
+	130, // 172: k3sm.runtime.v1.AttachSessionResponse.gap:type_name -> k3sm.runtime.v1.SessionGap
+	131, // 173: k3sm.runtime.v1.AttachSessionResponse.attachments:type_name -> k3sm.runtime.v1.SessionAttachments
+	118, // 174: k3sm.runtime.v1.AttachSessionResponse.seat:type_name -> k3sm.runtime.v1.SessionSeat
+	132, // 175: k3sm.runtime.v1.AttachSessionResponse.ack:type_name -> k3sm.runtime.v1.SessionAck
+	133, // 176: k3sm.runtime.v1.AttachSessionResponse.refused:type_name -> k3sm.runtime.v1.SessionRefused
+	134, // 177: k3sm.runtime.v1.AttachSessionResponse.exit:type_name -> k3sm.runtime.v1.SessionEnded
+	126, // 178: k3sm.runtime.v1.AttachSessionResponse.terminal:type_name -> k3sm.runtime.v1.TerminalFrame
+	114, // 179: k3sm.runtime.v1.SessionAttached.status:type_name -> k3sm.runtime.v1.SessionStatus
+	117, // 180: k3sm.runtime.v1.SessionAttachments.attachments:type_name -> k3sm.runtime.v1.SessionAttachment
+	13,  // 181: k3sm.runtime.v1.SessionRefused.reason:type_name -> k3sm.runtime.v1.SessionRefusal
+	116, // 182: k3sm.runtime.v1.SessionEnded.exit:type_name -> k3sm.runtime.v1.SessionExit
+	11,  // 183: k3sm.runtime.v1.SessionEnded.end_reason:type_name -> k3sm.runtime.v1.SessionEndReason
+	114, // 184: k3sm.runtime.v1.EndSessionResponse.status:type_name -> k3sm.runtime.v1.SessionStatus
+	114, // 185: k3sm.runtime.v1.ListSessionsResponse.sessions:type_name -> k3sm.runtime.v1.SessionStatus
+	76,  // 186: k3sm.runtime.v1.Runtime.CreatePod:input_type -> k3sm.runtime.v1.CreatePodRequest
+	78,  // 187: k3sm.runtime.v1.Runtime.DeletePod:input_type -> k3sm.runtime.v1.DeletePodRequest
+	80,  // 188: k3sm.runtime.v1.Runtime.UpdatePod:input_type -> k3sm.runtime.v1.UpdatePodRequest
+	82,  // 189: k3sm.runtime.v1.Runtime.WatchPodStatus:input_type -> k3sm.runtime.v1.WatchPodStatusRequest
+	84,  // 190: k3sm.runtime.v1.Runtime.GetPodStatus:input_type -> k3sm.runtime.v1.GetPodStatusRequest
+	86,  // 191: k3sm.runtime.v1.Runtime.GetLogs:input_type -> k3sm.runtime.v1.GetLogsRequest
+	88,  // 192: k3sm.runtime.v1.Runtime.Exec:input_type -> k3sm.runtime.v1.ExecRequest
+	91,  // 193: k3sm.runtime.v1.Runtime.Attach:input_type -> k3sm.runtime.v1.AttachRequest
+	93,  // 194: k3sm.runtime.v1.Runtime.PortForward:input_type -> k3sm.runtime.v1.PortForwardRequest
+	96,  // 195: k3sm.runtime.v1.Runtime.GetRuntimeInfo:input_type -> k3sm.runtime.v1.GetRuntimeInfoRequest
+	100, // 196: k3sm.runtime.v1.Runtime.ListPodStats:input_type -> k3sm.runtime.v1.ListPodStatsRequest
+	102, // 197: k3sm.runtime.v1.Runtime.RestartContainer:input_type -> k3sm.runtime.v1.RestartContainerRequest
+	104, // 198: k3sm.runtime.v1.Runtime.StartContainer:input_type -> k3sm.runtime.v1.StartContainerRequest
+	106, // 199: k3sm.runtime.v1.Runtime.ReopenContainerLog:input_type -> k3sm.runtime.v1.ReopenContainerLogRequest
+	108, // 200: k3sm.runtime.v1.Runtime.StopContainer:input_type -> k3sm.runtime.v1.StopContainerRequest
+	111, // 201: k3sm.runtime.v1.Runtime.OpenSession:input_type -> k3sm.runtime.v1.OpenSessionRequest
+	119, // 202: k3sm.runtime.v1.Runtime.AttachSession:input_type -> k3sm.runtime.v1.AttachSessionRequest
+	135, // 203: k3sm.runtime.v1.Runtime.EndSession:input_type -> k3sm.runtime.v1.EndSessionRequest
+	137, // 204: k3sm.runtime.v1.Runtime.ListSessions:input_type -> k3sm.runtime.v1.ListSessionsRequest
+	77,  // 205: k3sm.runtime.v1.Runtime.CreatePod:output_type -> k3sm.runtime.v1.CreatePodResponse
+	79,  // 206: k3sm.runtime.v1.Runtime.DeletePod:output_type -> k3sm.runtime.v1.DeletePodResponse
+	81,  // 207: k3sm.runtime.v1.Runtime.UpdatePod:output_type -> k3sm.runtime.v1.UpdatePodResponse
+	83,  // 208: k3sm.runtime.v1.Runtime.WatchPodStatus:output_type -> k3sm.runtime.v1.PodStatusEvent
+	85,  // 209: k3sm.runtime.v1.Runtime.GetPodStatus:output_type -> k3sm.runtime.v1.GetPodStatusResponse
+	87,  // 210: k3sm.runtime.v1.Runtime.GetLogs:output_type -> k3sm.runtime.v1.LogEntry
+	89,  // 211: k3sm.runtime.v1.Runtime.Exec:output_type -> k3sm.runtime.v1.ExecResponse
+	92,  // 212: k3sm.runtime.v1.Runtime.Attach:output_type -> k3sm.runtime.v1.AttachResponse
+	94,  // 213: k3sm.runtime.v1.Runtime.PortForward:output_type -> k3sm.runtime.v1.PortForwardResponse
+	97,  // 214: k3sm.runtime.v1.Runtime.GetRuntimeInfo:output_type -> k3sm.runtime.v1.GetRuntimeInfoResponse
+	101, // 215: k3sm.runtime.v1.Runtime.ListPodStats:output_type -> k3sm.runtime.v1.ListPodStatsResponse
+	103, // 216: k3sm.runtime.v1.Runtime.RestartContainer:output_type -> k3sm.runtime.v1.RestartContainerResponse
+	105, // 217: k3sm.runtime.v1.Runtime.StartContainer:output_type -> k3sm.runtime.v1.StartContainerResponse
+	107, // 218: k3sm.runtime.v1.Runtime.ReopenContainerLog:output_type -> k3sm.runtime.v1.ReopenContainerLogResponse
+	109, // 219: k3sm.runtime.v1.Runtime.StopContainer:output_type -> k3sm.runtime.v1.StopContainerResponse
+	113, // 220: k3sm.runtime.v1.Runtime.OpenSession:output_type -> k3sm.runtime.v1.OpenSessionResponse
+	127, // 221: k3sm.runtime.v1.Runtime.AttachSession:output_type -> k3sm.runtime.v1.AttachSessionResponse
+	136, // 222: k3sm.runtime.v1.Runtime.EndSession:output_type -> k3sm.runtime.v1.EndSessionResponse
+	138, // 223: k3sm.runtime.v1.Runtime.ListSessions:output_type -> k3sm.runtime.v1.ListSessionsResponse
+	205, // [205:224] is the sub-list for method output_type
+	186, // [186:205] is the sub-list for method input_type
+	186, // [186:186] is the sub-list for extension type_name
+	186, // [186:186] is the sub-list for extension extendee
+	0,   // [0:186] is the sub-list for field type_name
 }
 
 func init() { file_runtime_v1_runtime_proto_init() }
@@ -9178,13 +11974,43 @@ func file_runtime_v1_runtime_proto_init() {
 	if File_runtime_v1_runtime_proto != nil {
 		return
 	}
+	file_runtime_v1_runtime_proto_msgTypes[97].OneofWrappers = []any{
+		(*OpenSessionRequest_Terminal)(nil),
+	}
+	file_runtime_v1_runtime_proto_msgTypes[100].OneofWrappers = []any{
+		(*SessionStatus_Terminal)(nil),
+	}
+	file_runtime_v1_runtime_proto_msgTypes[105].OneofWrappers = []any{
+		(*AttachSessionRequest_Start)(nil),
+		(*AttachSessionRequest_Data)(nil),
+		(*AttachSessionRequest_TakeSeat)(nil),
+		(*AttachSessionRequest_ReleaseSeat)(nil),
+		(*AttachSessionRequest_CloseInput)(nil),
+		(*AttachSessionRequest_Terminal)(nil),
+	}
+	file_runtime_v1_runtime_proto_msgTypes[106].OneofWrappers = []any{}
+	file_runtime_v1_runtime_proto_msgTypes[112].OneofWrappers = []any{
+		(*TerminalFrame_Resize)(nil),
+		(*TerminalFrame_Resized)(nil),
+	}
+	file_runtime_v1_runtime_proto_msgTypes[113].OneofWrappers = []any{
+		(*AttachSessionResponse_Attached)(nil),
+		(*AttachSessionResponse_Data)(nil),
+		(*AttachSessionResponse_Gap)(nil),
+		(*AttachSessionResponse_Attachments)(nil),
+		(*AttachSessionResponse_Seat)(nil),
+		(*AttachSessionResponse_Ack)(nil),
+		(*AttachSessionResponse_Refused)(nil),
+		(*AttachSessionResponse_Exit)(nil),
+		(*AttachSessionResponse_Terminal)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_runtime_v1_runtime_proto_rawDesc), len(file_runtime_v1_runtime_proto_rawDesc)),
-			NumEnums:      10,
-			NumMessages:   101,
+			NumEnums:      14,
+			NumMessages:   130,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

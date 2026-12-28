@@ -44,6 +44,10 @@ const (
 	Runtime_StartContainer_FullMethodName     = "/k3sm.runtime.v1.Runtime/StartContainer"
 	Runtime_ReopenContainerLog_FullMethodName = "/k3sm.runtime.v1.Runtime/ReopenContainerLog"
 	Runtime_StopContainer_FullMethodName      = "/k3sm.runtime.v1.Runtime/StopContainer"
+	Runtime_OpenSession_FullMethodName        = "/k3sm.runtime.v1.Runtime/OpenSession"
+	Runtime_AttachSession_FullMethodName      = "/k3sm.runtime.v1.Runtime/AttachSession"
+	Runtime_EndSession_FullMethodName         = "/k3sm.runtime.v1.Runtime/EndSession"
+	Runtime_ListSessions_FullMethodName       = "/k3sm.runtime.v1.Runtime/ListSessions"
 )
 
 // RuntimeClient is the client API for Runtime service.
@@ -58,8 +62,8 @@ const (
 // there is no numeric range to reserve. The provider/runtimed process split
 // adds resource and metrics RPCs to THIS service — append-only; do not remove
 // or rename the methods below. ListPodStats, RestartContainer,
-// StartContainer, ReopenContainerLog, and StopContainer were added later, in
-// that order, append-only.
+// StartContainer, ReopenContainerLog, StopContainer, and the four session RPCs
+// were added later, in that order, append-only.
 type RuntimeClient interface {
 	// CreatePod materializes and starts a PodBox: it creates the per-pod dir,
 	// applies the Seatbelt profile, and posix_spawns each container as a native
@@ -159,6 +163,29 @@ type RuntimeClient interface {
 	// is being deleted answers FailedPrecondition. Appended after
 	// ReopenContainerLog (the service is append-only).
 	StopContainer(ctx context.Context, in *StopContainerRequest, opts ...grpc.CallOption) (*StopContainerResponse, error)
+	// OpenSession starts a kept session in a container and leaves it running: the
+	// session outlives every client, the caller and a restart of the same build of
+	// the daemon. The set member of the request's options is the session's kind; a
+	// request with none set (a kind this build does not know arrives that way) is
+	// refused with UNIMPLEMENTED. ALREADY_EXISTS when the container holds a session
+	// of that name, an ended one included until its exit_ttl passes. Appended after
+	// StopContainer (the service is append-only), as are the three below.
+	OpenSession(ctx context.Context, in *OpenSessionRequest, opts ...grpc.CallOption) (*OpenSessionResponse, error)
+	// AttachSession joins one client to a session. The first request frame MUST be
+	// start and the first response frame is attached; kept output from the chosen
+	// offset follows, then live output, and exit is the last frame. Ending the
+	// stream detaches the client and leaves the session running. A client that
+	// falls behind loses output and is told how much (gap), and never slows the
+	// session or another client.
+	//
+	// A frame with neither oneof set is one this build does not know: the reader
+	// drops and counts it, and ends the stream when there are too many.
+	AttachSession(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[AttachSessionRequest, AttachSessionResponse], error)
+	// EndSession ends a session and forgets it, its exit status included.
+	// NOT_FOUND when the container holds none of that name.
+	EndSession(ctx context.Context, in *EndSessionRequest, opts ...grpc.CallOption) (*EndSessionResponse, error)
+	// ListSessions returns the sessions the node holds, running and ended.
+	ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error)
 }
 
 type runtimeClient struct {
@@ -346,6 +373,49 @@ func (c *runtimeClient) StopContainer(ctx context.Context, in *StopContainerRequ
 	return out, nil
 }
 
+func (c *runtimeClient) OpenSession(ctx context.Context, in *OpenSessionRequest, opts ...grpc.CallOption) (*OpenSessionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OpenSessionResponse)
+	err := c.cc.Invoke(ctx, Runtime_OpenSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *runtimeClient) AttachSession(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[AttachSessionRequest, AttachSessionResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Runtime_ServiceDesc.Streams[5], Runtime_AttachSession_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[AttachSessionRequest, AttachSessionResponse]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Runtime_AttachSessionClient = grpc.BidiStreamingClient[AttachSessionRequest, AttachSessionResponse]
+
+func (c *runtimeClient) EndSession(ctx context.Context, in *EndSessionRequest, opts ...grpc.CallOption) (*EndSessionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(EndSessionResponse)
+	err := c.cc.Invoke(ctx, Runtime_EndSession_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *runtimeClient) ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListSessionsResponse)
+	err := c.cc.Invoke(ctx, Runtime_ListSessions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RuntimeServer is the server API for Runtime service.
 // All implementations must embed UnimplementedRuntimeServer
 // for forward compatibility.
@@ -358,8 +428,8 @@ func (c *runtimeClient) StopContainer(ctx context.Context, in *StopContainerRequ
 // there is no numeric range to reserve. The provider/runtimed process split
 // adds resource and metrics RPCs to THIS service — append-only; do not remove
 // or rename the methods below. ListPodStats, RestartContainer,
-// StartContainer, ReopenContainerLog, and StopContainer were added later, in
-// that order, append-only.
+// StartContainer, ReopenContainerLog, StopContainer, and the four session RPCs
+// were added later, in that order, append-only.
 type RuntimeServer interface {
 	// CreatePod materializes and starts a PodBox: it creates the per-pod dir,
 	// applies the Seatbelt profile, and posix_spawns each container as a native
@@ -459,6 +529,29 @@ type RuntimeServer interface {
 	// is being deleted answers FailedPrecondition. Appended after
 	// ReopenContainerLog (the service is append-only).
 	StopContainer(context.Context, *StopContainerRequest) (*StopContainerResponse, error)
+	// OpenSession starts a kept session in a container and leaves it running: the
+	// session outlives every client, the caller and a restart of the same build of
+	// the daemon. The set member of the request's options is the session's kind; a
+	// request with none set (a kind this build does not know arrives that way) is
+	// refused with UNIMPLEMENTED. ALREADY_EXISTS when the container holds a session
+	// of that name, an ended one included until its exit_ttl passes. Appended after
+	// StopContainer (the service is append-only), as are the three below.
+	OpenSession(context.Context, *OpenSessionRequest) (*OpenSessionResponse, error)
+	// AttachSession joins one client to a session. The first request frame MUST be
+	// start and the first response frame is attached; kept output from the chosen
+	// offset follows, then live output, and exit is the last frame. Ending the
+	// stream detaches the client and leaves the session running. A client that
+	// falls behind loses output and is told how much (gap), and never slows the
+	// session or another client.
+	//
+	// A frame with neither oneof set is one this build does not know: the reader
+	// drops and counts it, and ends the stream when there are too many.
+	AttachSession(grpc.BidiStreamingServer[AttachSessionRequest, AttachSessionResponse]) error
+	// EndSession ends a session and forgets it, its exit status included.
+	// NOT_FOUND when the container holds none of that name.
+	EndSession(context.Context, *EndSessionRequest) (*EndSessionResponse, error)
+	// ListSessions returns the sessions the node holds, running and ended.
+	ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error)
 	mustEmbedUnimplementedRuntimeServer()
 }
 
@@ -513,6 +606,18 @@ func (UnimplementedRuntimeServer) ReopenContainerLog(context.Context, *ReopenCon
 }
 func (UnimplementedRuntimeServer) StopContainer(context.Context, *StopContainerRequest) (*StopContainerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StopContainer not implemented")
+}
+func (UnimplementedRuntimeServer) OpenSession(context.Context, *OpenSessionRequest) (*OpenSessionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method OpenSession not implemented")
+}
+func (UnimplementedRuntimeServer) AttachSession(grpc.BidiStreamingServer[AttachSessionRequest, AttachSessionResponse]) error {
+	return status.Error(codes.Unimplemented, "method AttachSession not implemented")
+}
+func (UnimplementedRuntimeServer) EndSession(context.Context, *EndSessionRequest) (*EndSessionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EndSession not implemented")
+}
+func (UnimplementedRuntimeServer) ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListSessions not implemented")
 }
 func (UnimplementedRuntimeServer) mustEmbedUnimplementedRuntimeServer() {}
 func (UnimplementedRuntimeServer) testEmbeddedByValue()                 {}
@@ -758,6 +863,67 @@ func _Runtime_StopContainer_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Runtime_OpenSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OpenSessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RuntimeServer).OpenSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Runtime_OpenSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RuntimeServer).OpenSession(ctx, req.(*OpenSessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Runtime_AttachSession_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(RuntimeServer).AttachSession(&grpc.GenericServerStream[AttachSessionRequest, AttachSessionResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Runtime_AttachSessionServer = grpc.BidiStreamingServer[AttachSessionRequest, AttachSessionResponse]
+
+func _Runtime_EndSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EndSessionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RuntimeServer).EndSession(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Runtime_EndSession_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RuntimeServer).EndSession(ctx, req.(*EndSessionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Runtime_ListSessions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListSessionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RuntimeServer).ListSessions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Runtime_ListSessions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RuntimeServer).ListSessions(ctx, req.(*ListSessionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Runtime_ServiceDesc is the grpc.ServiceDesc for Runtime service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -805,6 +971,18 @@ var Runtime_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "StopContainer",
 			Handler:    _Runtime_StopContainer_Handler,
 		},
+		{
+			MethodName: "OpenSession",
+			Handler:    _Runtime_OpenSession_Handler,
+		},
+		{
+			MethodName: "EndSession",
+			Handler:    _Runtime_EndSession_Handler,
+		},
+		{
+			MethodName: "ListSessions",
+			Handler:    _Runtime_ListSessions_Handler,
+		},
 	},
 	Streams: []grpc.StreamDesc{
 		{
@@ -832,6 +1010,12 @@ var Runtime_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "PortForward",
 			Handler:       _Runtime_PortForward_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "AttachSession",
+			Handler:       _Runtime_AttachSession_Handler,
 			ServerStreams: true,
 			ClientStreams: true,
 		},

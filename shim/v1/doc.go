@@ -40,28 +40,27 @@ limitations under the License.
 // They are listed here so a reader knows they exist; they are not part of the
 // messages. A second unix socket in the same shim directory carries file
 // descriptors by SCM_RIGHTS: a tty Exec's pty slave, a rotated log file for
-// ReopenLog, and both ends of an OpenTerminal's pty. Each descriptor is matched
-// to its call by a token in gRPC metadata (k3sm-pty-token on Exec and
-// OpenTerminal, k3sm-pty-master-token on OpenTerminal, k3sm-log-token on
-// ReopenLog). An Exec
+// ReopenLog, and both ends of the pty of an OpenSession of the terminal kind.
+// Each descriptor is matched to its call by a token in gRPC metadata
+// (k3sm-pty-token on Exec and OpenSession, k3sm-pty-master-token on OpenSession,
+// k3sm-log-token on ReopenLog). An Exec
 // stream reports its session's pid and start time in response-header metadata
 // (k3sm-session-pid, k3sm-session-start), so the caller can end that session
 // when the stream ends.
 //
-// # Terminal sessions
+// # Kept sessions
 //
-// OpenTerminal starts a command on a pty and leaves it in the shim, where it
-// outlives every viewer, every stream and the daemon. AttachTerminal joins a
-// viewer: output carries byte offsets, so a viewer that reconnects resumes where
-// it stopped, and input is numbered, so it is typed once. A session ends with its
-// command, its container, its idle limit or EndTerminal. The public form of the
-// same session is k3sm.io/apis/terminal/v1alpha1.
+// OpenSession starts a session of some kind and leaves it in the shim, where it
+// outlives every client, every stream and the daemon. AttachSession joins a
+// client: output carries byte offsets, so a client that reconnects resumes where
+// it stopped, and input is numbered, so it is used once. The daemon serves the
+// same RPCs on the Runtime service and bridges them to the shim. The public form
+// of a session is k3sm.io/apis/connect/v1alpha1.
 //
 // # Message reuse
 //
-// Exec and Follow reuse the k3sm.io/apis/runtime/v1 stream messages by
-// descriptor (ExecRequest/ExecResponse and AttachResponse) rather than
-// declaring parallel copies, the guest/v1 precedent. On Follow,
+// Exec, Follow and the session RPCs reuse the k3sm.io/apis/runtime/v1 messages
+// by descriptor rather than declaring parallel copies, the guest/v1 precedent. On Follow,
 // AttachResponse.exit is a liveness hint only; StatusResponse.exit is the
 // exit authority.
 //

@@ -32,9 +32,9 @@ lint:
     # reusing file and the file that declared them. Scoped to those two paths,
     # so any other service still gets the rule.
     #
-    # shim/v1's ContainerShim Exec/Follow reuse the same runtime/v1 messages
-    # (ExecRequest/ExecResponse, AttachResponse) for the same reason: the shim
-    # serves the same exec and output verbs one hop closer to the container.
+    # shim/v1's ContainerShim Exec/Follow and its session RPCs reuse the same
+    # runtime/v1 messages for the same reason: the shim serves the same verbs one
+    # hop closer to the container.
     RPC_REQUEST_RESPONSE_UNIQUE:
       - guest/v1/guest.proto
       - runtime/v1/runtime.proto

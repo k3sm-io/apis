@@ -70,9 +70,9 @@ func TestShimContract(t *testing.T) {
 		{"Follow", false, true, local.ByName("FollowRequest"), attachResp},
 		{"Signal", false, false, local.ByName("SignalRequest"), local.ByName("SignalResponse")},
 		{"ReopenLog", false, false, local.ByName("ReopenLogRequest"), local.ByName("ReopenLogResponse")},
-		{"OpenTerminal", false, false, local.ByName("OpenTerminalRequest"), local.ByName("OpenTerminalResponse")},
-		{"AttachTerminal", true, true, local.ByName("AttachTerminalRequest"), local.ByName("AttachTerminalResponse")},
-		{"EndTerminal", false, false, local.ByName("EndTerminalRequest"), local.ByName("EndTerminalResponse")},
+		{"OpenSession", false, false, rt.ByName("OpenSessionRequest"), rt.ByName("OpenSessionResponse")},
+		{"AttachSession", true, true, rt.ByName("AttachSessionRequest"), rt.ByName("AttachSessionResponse")},
+		{"EndSession", false, false, rt.ByName("EndSessionRequest"), rt.ByName("EndSessionResponse")},
 	}
 	if got := sd.Methods().Len(); got != len(methods) {
 		t.Errorf("ContainerShim has %d methods, want exactly %d", got, len(methods))
@@ -126,7 +126,7 @@ func TestShimContract(t *testing.T) {
 			{"running", 6, protoreflect.BoolKind, ""},
 			{"exit", 7, protoreflect.MessageKind, "k3sm.shim.v1.ExitStatus"},
 			{"dropped_bytes", 8, protoreflect.Uint64Kind, ""},
-			{"terminals", 9, protoreflect.MessageKind, "k3sm.shim.v1.TerminalStatus"},
+			{"sessions", 9, protoreflect.MessageKind, "k3sm.runtime.v1.SessionStatus"},
 		}},
 		{"StatusRequest", true, []field{{"container", 1, protoreflect.StringKind, ""}}},
 		{"FollowRequest", true, []field{{"container", 1, protoreflect.StringKind, ""}}},
@@ -160,7 +160,7 @@ func TestShimContract(t *testing.T) {
 				if fld.Kind() != f.kind {
 					t.Errorf("%s.%s kind = %v, want %v", tc.name, f.name, fld.Kind(), f.kind)
 				}
-				if got, want := fld.Cardinality() == protoreflect.Repeated, f.name == "terminals"; got != want {
+				if got, want := fld.Cardinality() == protoreflect.Repeated, f.name == "sessions"; got != want {
 					t.Errorf("%s.%s repeated = %v, want %v", tc.name, f.name, got, want)
 				}
 				if f.kind == protoreflect.MessageKind && fld.Message().FullName() != f.message {
