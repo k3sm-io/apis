@@ -53,7 +53,7 @@ func sampleSessionStatus() *SessionStatus {
 		Attachments: 2, LastAttachedAt: timestamppb.New(time.Unix(1500, 0)),
 		Seats:      []*SessionSeat{{Name: "writer", Holder: sampleAttachment()}},
 		NextOffset: 5000, ReplayBytesHeld: 4900, BytesDropped: 100, Gaps: 3, FramesRefused: 4, FramesUnknown: 5,
-		Pid: 42, StartUnixNano: 7,
+		Pid: 42, StartUnixNano: 7, Kind: "terminal",
 		Detail: &SessionStatus_Terminal{Terminal: &TerminalDetail{
 			Options: sampleTerminalOptions(), Size: &TerminalSize{Width: 120, Height: 40},
 		}},
@@ -249,6 +249,32 @@ func TestSessionNumbersAreFixed(t *testing.T) {
 				t.Errorf("%s.%s.%s is not number %d", tc.message, tc.oneof, name, number)
 			}
 		}
+	}
+}
+
+// TestStatusNamesAKindTheReaderDoesNotKnow decodes a status whose detail is a
+// member that this version does not have: kind still names it.
+func TestStatusNamesAKindTheReaderDoesNotKnow(t *testing.T) {
+	t.Parallel()
+	b, err := proto.Marshal(&SessionStatus{Name: "copy", Kind: "later"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b = protowire.AppendBytes(protowire.AppendTag(b, 41, protowire.BytesType), nil)
+	var st SessionStatus
+	if err := proto.Unmarshal(b, &st); err != nil {
+		t.Fatal(err)
+	}
+	if st.GetDetail() != nil || st.GetKind() != "later" {
+		t.Errorf("status = %v, want no detail and the kind later", &st)
+	}
+	if n := st.ProtoReflect().Descriptor().Fields().ByName("kind").Number(); n != 24 {
+		t.Errorf("SessionStatus.kind is number %d, want 24", n)
+	}
+	full := sampleSessionStatus()
+	m := full.ProtoReflect()
+	if f := m.WhichOneof(m.Descriptor().Oneofs().ByName("detail")); f == nil || string(f.Name()) != full.GetKind() {
+		t.Errorf("the sample's kind %q is not the name of its detail", full.GetKind())
 	}
 }
 

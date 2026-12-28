@@ -8671,7 +8671,9 @@ func (*OpenSessionRequest_Terminal) isOpenSessionRequest_Options() {}
 type TerminalOptions struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// command is the program and its arguments. It runs with the container's
-	// environment and working directory, as an Exec does.
+	// environment and working directory, as an Exec does. It has at most 256
+	// elements of at most 32768 bytes in total. Anyone who can get or list sessions
+	// reads it, so it must carry no secret, and it is never logged.
 	Command []string `protobuf:"bytes,1,rep,name=command,proto3" json:"command,omitempty"`
 	// size is the terminal's first size; unset or zero means 80 by 24.
 	Size          *TerminalSize `protobuf:"bytes,2,opt,name=size,proto3" json:"size,omitempty"`
@@ -8818,8 +8820,12 @@ type SessionStatus struct {
 	// start_unix_nano is the leader's start time, in Unix nanoseconds; with pid it
 	// identifies the leader across pid reuse.
 	StartUnixNano int64 `protobuf:"varint,23,opt,name=start_unix_nano,json=startUnixNano,proto3" json:"start_unix_nano,omitempty"`
-	// detail is the kind and what it reports. A reader that finds it unset does not
-	// know the kind and still uses the rest.
+	// kind is the kind's name, the field name of the member of detail that is set.
+	// A reader that does not know that member finds detail unset, and learns the
+	// kind here. It is always set.
+	Kind string `protobuf:"bytes,24,opt,name=kind,proto3" json:"kind,omitempty"`
+	// detail is what the kind reports. A reader that finds it unset does not know
+	// the kind and still uses the rest.
 	//
 	// Types that are valid to be assigned to Detail:
 	//
@@ -9020,6 +9026,13 @@ func (x *SessionStatus) GetStartUnixNano() int64 {
 	return 0
 }
 
+func (x *SessionStatus) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
 func (x *SessionStatus) GetDetail() isSessionStatus_Detail {
 	if x != nil {
 		return x.Detail
@@ -9170,10 +9183,12 @@ func (x *SessionExit) GetFinishedAt() *timestamppb.Timestamp {
 // subject and its attachment_id together: the same id under another subject is
 // another attachment.
 type SessionAttachment struct {
-	state        protoimpl.MessageState `protogen:"open.v1"`
-	AttachmentId string                 `protobuf:"bytes,1,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
-	Subject      *SessionSubject        `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
-	// label is chosen by the client and not verified.
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// attachment_id is at most 128 bytes of printable ASCII.
+	AttachmentId string          `protobuf:"bytes,1,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
+	Subject      *SessionSubject `protobuf:"bytes,2,opt,name=subject,proto3" json:"subject,omitempty"`
+	// label is chosen by the client and not verified. It is at most 128 bytes of
+	// printable ASCII.
 	Label         string `protobuf:"bytes,3,opt,name=label,proto3" json:"label,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -9286,7 +9301,9 @@ func (x *SessionSeat) GetHolder() *SessionAttachment {
 }
 
 // AttachSessionRequest is one frame from a client: exactly one member of one of
-// the two oneofs.
+// the two oneofs. A receiver refuses with INVALID_ARGUMENT a message with both
+// oneofs set, and a start unless its subject.username and its subject.uid are both
+// set.
 type AttachSessionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Frame:
@@ -9465,11 +9482,13 @@ type AttachSessionStart struct {
 	// uid, when set, asserts the instance of the session: FAILED_PRECONDITION on
 	// another. Required with resume_offset.
 	Uid string `protobuf:"bytes,4,opt,name=uid,proto3" json:"uid,omitempty"`
-	// subject is who the client is, as the API server authenticated them.
+	// subject is who the client is, as the API server authenticated them. Both of
+	// its fields are required.
 	Subject *SessionSubject `protobuf:"bytes,5,opt,name=subject,proto3" json:"subject,omitempty"`
 	// attachment_id is chosen by the client and kept across a reconnect. A second
 	// stream with the same subject and attachment_id replaces the first and keeps
-	// its seat and its input sequence.
+	// its seat and its input sequence. It is at most 128 bytes of printable ASCII;
+	// a longer one or any other byte is INVALID_ARGUMENT.
 	AttachmentId string `protobuf:"bytes,6,opt,name=attachment_id,json=attachmentId,proto3" json:"attachment_id,omitempty"`
 	// allow_input is true when the caller has authorized the client to send data
 	// and take a seat. Without it either is refused.
@@ -9479,7 +9498,7 @@ type AttachSessionStart struct {
 	// reported as a gap; an offset past next_offset is OUT_OF_RANGE.
 	ResumeOffset *uint64 `protobuf:"varint,8,opt,name=resume_offset,json=resumeOffset,proto3,oneof" json:"resume_offset,omitempty"`
 	// label is a name for the client, not verified, such as the window or the
-	// device. It is shown beside subject.
+	// device. It is shown beside subject. It is limited as attachment_id is.
 	Label string `protobuf:"bytes,9,opt,name=label,proto3" json:"label,omitempty"`
 	// seat_claim is what the client does about a seat on attach. Unset leaves the
 	// seats alone. It needs allow_input.
@@ -11323,7 +11342,7 @@ const file_runtime_v1_runtime_proto_rawDesc = "" +
 	"\acommand\x18\x01 \x03(\tR\acommand\x121\n" +
 	"\x04size\x18\x02 \x01(\v2\x1d.k3sm.runtime.v1.TerminalSizeR\x04sizeJ\x05\bd\x10\x96\x01\"T\n" +
 	"\x13OpenSessionResponse\x126\n" +
-	"\x06status\x18\x01 \x01(\v2\x1e.k3sm.runtime.v1.SessionStatusR\x06statusJ\x05\bd\x10\x96\x01\"\x8c\b\n" +
+	"\x06status\x18\x01 \x01(\v2\x1e.k3sm.runtime.v1.SessionStatusR\x06statusJ\x05\bd\x10\x96\x01\"\xa0\b\n" +
 	"\rSessionStatus\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x10\n" +
 	"\x03uid\x18\x02 \x01(\tR\x03uid\x12\x15\n" +
@@ -11351,7 +11370,8 @@ const file_runtime_v1_runtime_proto_rawDesc = "" +
 	"\x0eframes_refused\x18\x14 \x01(\x04R\rframesRefused\x12%\n" +
 	"\x0eframes_unknown\x18\x15 \x01(\x04R\rframesUnknown\x12\x10\n" +
 	"\x03pid\x18\x16 \x01(\x05R\x03pid\x12&\n" +
-	"\x0fstart_unix_nano\x18\x17 \x01(\x03R\rstartUnixNano\x12=\n" +
+	"\x0fstart_unix_nano\x18\x17 \x01(\x03R\rstartUnixNano\x12\x12\n" +
+	"\x04kind\x18\x18 \x01(\tR\x04kind\x12=\n" +
 	"\bterminal\x18( \x01(\v2\x1f.k3sm.runtime.v1.TerminalDetailH\x00R\bterminalB\b\n" +
 	"\x06detailJ\x05\bd\x10\x96\x01\"\x86\x01\n" +
 	"\x0eTerminalDetail\x12:\n" +

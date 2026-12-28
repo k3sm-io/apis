@@ -2350,7 +2350,9 @@ message OpenSessionRequest {
 // TerminalOptions opens a session of the terminal kind: a command on a pty.
 message TerminalOptions {
   // command is the program and its arguments. It runs with the container's
-  // environment and working directory, as an Exec does.
+  // environment and working directory, as an Exec does. It has at most 256
+  // elements of at most 32768 bytes in total. Anyone who can get or list sessions
+  // reads it, so it must carry no secret, and it is never logged.
   repeated string command = 1;
 
   // size is the terminal's first size; unset or zero means 80 by 24.
@@ -2458,8 +2460,13 @@ message SessionStatus {
   // identifies the leader across pid reuse.
   int64 start_unix_nano = 23;
 
-  // detail is the kind and what it reports. A reader that finds it unset does not
-  // know the kind and still uses the rest.
+  // kind is the kind's name, the field name of the member of detail that is set.
+  // A reader that does not know that member finds detail unset, and learns the
+  // kind here. It is always set.
+  string kind = 24;
+
+  // detail is what the kind reports. A reader that finds it unset does not know
+  // the kind and still uses the rest.
   oneof detail {
     TerminalDetail terminal = 40;
   }
@@ -2497,10 +2504,12 @@ message SessionExit {
 // subject and its attachment_id together: the same id under another subject is
 // another attachment.
 message SessionAttachment {
+  // attachment_id is at most 128 bytes of printable ASCII.
   string attachment_id = 1;
   SessionSubject subject = 2;
 
-  // label is chosen by the client and not verified.
+  // label is chosen by the client and not verified. It is at most 128 bytes of
+  // printable ASCII.
   string label = 3;
 
   reserved 100 to 149;
@@ -2518,7 +2527,9 @@ message SessionSeat {
 }
 
 // AttachSessionRequest is one frame from a client: exactly one member of one of
-// the two oneofs.
+// the two oneofs. A receiver refuses with INVALID_ARGUMENT a message with both
+// oneofs set, and a start unless its subject.username and its subject.uid are both
+// set.
 message AttachSessionRequest {
   oneof frame {
     // start is the first frame, and only the first.
@@ -2554,12 +2565,14 @@ message AttachSessionStart {
   // another. Required with resume_offset.
   string uid = 4;
 
-  // subject is who the client is, as the API server authenticated them.
+  // subject is who the client is, as the API server authenticated them. Both of
+  // its fields are required.
   SessionSubject subject = 5;
 
   // attachment_id is chosen by the client and kept across a reconnect. A second
   // stream with the same subject and attachment_id replaces the first and keeps
-  // its seat and its input sequence.
+  // its seat and its input sequence. It is at most 128 bytes of printable ASCII;
+  // a longer one or any other byte is INVALID_ARGUMENT.
   string attachment_id = 6;
 
   // allow_input is true when the caller has authorized the client to send data
@@ -2572,7 +2585,7 @@ message AttachSessionStart {
   optional uint64 resume_offset = 8;
 
   // label is a name for the client, not verified, such as the window or the
-  // device. It is shown beside subject.
+  // device. It is shown beside subject. It is limited as attachment_id is.
   string label = 9;
 
   // seat_claim is what the client does about a seat on attach. Unset leaves the
