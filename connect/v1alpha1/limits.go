@@ -16,7 +16,11 @@ limitations under the License.
 
 package connectv1alpha1
 
-import "time"
+import (
+	"errors"
+	"fmt"
+	"time"
+)
 
 // Limits and defaults of a session. The node enforces them itself, whatever a
 // server in front of it checked.
@@ -46,6 +50,17 @@ const (
 	DefaultExitTTL = 10 * time.Minute
 	// MaxExitTTL is the longest an ended session may stay readable.
 	MaxExitTTL = time.Hour
+	// MaxCommandArgs is the most elements a terminal's command has.
+	MaxCommandArgs = 256
+	// MaxCommandBytes is the most bytes the elements of a terminal's command have
+	// together.
+	MaxCommandBytes = 32 << 10
+	// MaxAttachmentIDBytes is the longest attachment ID. It is printable ASCII
+	// (CheckAttachment).
+	MaxAttachmentIDBytes = 128
+	// MaxLabelBytes is the longest label of an attachment. It is printable ASCII
+	// (CheckAttachment).
+	MaxLabelBytes = 128
 )
 
 // Limits of the attach stream.
@@ -78,3 +93,31 @@ const (
 	DefaultColumns = 80
 	DefaultRows    = 24
 )
+
+// ErrInvalidAttachment reports an attachment ID or a label that does not follow
+// the API. A server answers it as invalid.
+var ErrInvalidAttachment = errors.New("connect: invalid attachment")
+
+// CheckAttachment returns ErrInvalidAttachment when a client's attachment ID or
+// label is longer than MaxAttachmentIDBytes or MaxLabelBytes, or holds a byte that
+// is not printable ASCII (0x20 to 0x7e): others see both, some of them on a
+// terminal. Either may be empty.
+func CheckAttachment(attachmentID, label string) error {
+	for _, f := range []struct {
+		what, value string
+		most        int
+	}{
+		{"attachment ID", attachmentID, MaxAttachmentIDBytes},
+		{"label", label, MaxLabelBytes},
+	} {
+		if len(f.value) > f.most {
+			return fmt.Errorf("%w: %s of %d bytes, the most is %d", ErrInvalidAttachment, f.what, len(f.value), f.most)
+		}
+		for i := range len(f.value) {
+			if c := f.value[i]; c < 0x20 || c > 0x7e {
+				return fmt.Errorf("%w: %s holds byte %#02x, which is not printable ASCII", ErrInvalidAttachment, f.what, c)
+			}
+		}
+	}
+	return nil
+}

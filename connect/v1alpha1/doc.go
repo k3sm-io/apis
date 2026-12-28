@@ -75,7 +75,9 @@ limitations under the License.
 // late. An attachment is its user and its attachment ID together, so the same ID
 // under another user is another attachment.
 //
-// Receiver applies the rules for a message that a reader does not take.
+// Receiver applies the rules for a message that a reader does not take. Each end
+// reads through one and tells it which way its messages go, so a client's output,
+// status or exit ends the stream instead of being believed.
 //
 // # Compatibility
 //
@@ -90,7 +92,8 @@ limitations under the License.
 //   - In a create, it is refused. spec.kind is read before anything else in the
 //     spec, so an unknown kind is always answered with ReasonKindNotSupported, and
 //     an unknown field in the spec of a known kind is refused after that
-//     (DecodeCreate).
+//     (DecodeCreate). A field given twice, a member of another kind, or a name
+//     that does not match the spec is refused too, and a status is dropped.
 //   - On an open stream, an unknown channel or control type is dropped and
 //     counted, and the stream lives on up to MaxUnknownFrames.
 //   - In an object that was read, it is ignored. A client never refuses an object

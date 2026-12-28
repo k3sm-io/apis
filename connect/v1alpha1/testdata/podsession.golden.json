@@ -35,7 +35,10 @@
       {
         "name": "writer",
         "holder": {
-          "subject": "jane",
+          "subject": {
+            "username": "jane",
+            "uid": "u-9"
+          },
           "attachmentID": "a-1",
           "label": "laptop"
         }

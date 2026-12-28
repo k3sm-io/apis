@@ -43,7 +43,7 @@ import (
 func ptr[T any](v T) *T { return &v }
 
 func sampleAttachment() *SessionAttachment {
-	return &SessionAttachment{Subject: "jane", AttachmentID: "a-1", Label: "laptop"}
+	return &SessionAttachment{Subject: &SessionSubject{Username: "jane", UID: "u-9"}, AttachmentID: "a-1", Label: "laptop"}
 }
 
 // sampleSession has every field set to a non-zero value, so the golden and the
@@ -185,6 +185,9 @@ func TestPodSessionGoldenRoundTripAndUnknownKindRefused(t *testing.T) {
 		if s.Spec.Kind != KindTerminal || s.Spec.Terminal == nil || s.Name != "web-0.app.shell" {
 			t.Errorf("decoded %+v", s)
 		}
+		if !reflect.DeepEqual(s.Status, PodSessionStatus{}) {
+			t.Errorf("a client's status was kept: %+v", s.Status)
+		}
 	})
 
 	// The fixture holds fields this version does not know as well as a kind it
@@ -238,10 +241,13 @@ func TestPodSessionGoldenRoundTripAndUnknownKindRefused(t *testing.T) {
 	})
 
 	t.Run("stream/unknown channel and control type", func(t *testing.T) {
-		r := NewReceiver(KindTerminal)
+		r := NewReceiver(KindTerminal, ToClient)
 		unknown := [][]byte{
 			Frame(2, nil), Frame(6, []byte("x")), Frame(16, []byte("x")), Frame(255, nil),
 			Frame(ChannelControl, []byte(`{"type":"later","new":{"a":1}}`)),
+			// Fields that this version knows, in a shape it does not.
+			Frame(ChannelControl, []byte(`{"type":"later","exit":"x"}`)),
+			Frame(ChannelControl, []byte(`{"type":"later","offset":-1}`)),
 		}
 		for i, msg := range unknown {
 			if _, _, known, err := r.Receive(msg); known || err != nil || r.Unknown() != i+1 {
@@ -297,7 +303,8 @@ func TestDeepCopyIsIndependent(t *testing.T) {
 	s.Spec.Terminal.Command[0] = "x"
 	s.Spec.Terminal.Rows = 1
 	s.Status.OpenedBy.Username = "x"
-	s.Status.Seats[0].Holder.Subject = "x"
+	s.Status.Seats[0].Holder.Subject.UID = "x"
+	s.Status.Seats[0].Holder.Label = "x"
 	s.Status.Seats[0].Name = "x"
 	s.Status.Exit.Code = 1
 	s.Status.LastAttachedAt.Time = time.Time{}
@@ -346,6 +353,18 @@ func TestKindTable(t *testing.T) {
 				t.Errorf("channel %d is owned by %s and %s", c, o, k.Name)
 			}
 			owner[c] = k.Name
+			if channelDirections[Channel(c)] == 0 {
+				t.Errorf("channel %d of %s has no direction", c, k.Name)
+			}
+		}
+	}
+	members := new(PodSessionSpec).members()
+	if len(members) != len(names) {
+		t.Errorf("the spec has members for %d kinds, the table has %d", len(members), len(names))
+	}
+	for name := range names {
+		if _, ok := members[name]; !ok {
+			t.Errorf("no member of the spec is for the kind %s", name)
 		}
 	}
 	msgs := runtimev1.File_runtime_v1_runtime_proto.Messages()
@@ -465,8 +484,8 @@ func TestNamesAreFixed(t *testing.T) {
 	}; !slices.Equal(ends, want) {
 		t.Errorf("end reasons = %v, want %v", ends, want)
 	}
-	if len(controlKinds) != 13 {
-		t.Errorf("%d control types, want 13; add a new one to the golden too", len(controlKinds))
+	if len(controlTypes) != 13 {
+		t.Errorf("%d control types, want 13; add a new one to the golden too", len(controlTypes))
 	}
 }
 
@@ -517,28 +536,160 @@ func TestReceiver(t *testing.T) {
 		t.Fatal(err)
 	}
 	size := []byte(`{"Width":120,"Height":40}`)
+	control := func(s string) []byte { return Frame(ChannelControl, []byte(s)) }
 	for _, tc := range []struct {
 		desc, kind string
+		way        Direction
 		msg        []byte
 		known      bool
 		err        error
 	}{
-		{"input", KindTerminal, Frame(ChannelInput, input), true, nil},
-		{"output", KindTerminal, Frame(ChannelOutput, nil), true, nil},
-		{"status", KindTerminal, Frame(ChannelStatus, []byte("{}")), true, nil},
-		{"resize", KindTerminal, Frame(ChannelResize, size), true, nil},
-		{"size", KindTerminal, Frame(ChannelControl, []byte(`{"type":"size"}`)), true, nil},
-		{"resize to another kind", "later", Frame(ChannelResize, size), false, ErrForeignChannel},
-		{"size to another kind", "later", Frame(ChannelControl, []byte(`{"type":"size"}`)), false, nil},
-		{"input shorter than its header", KindTerminal, Frame(ChannelInput, input[:11]), false, ErrMalformedFrame},
-		{"too long", KindTerminal, make([]byte, MaxFrameBytes+1), false, ErrMalformedFrame},
-		{"control that is not JSON", KindTerminal, Frame(ChannelControl, []byte("{")), false, ErrMalformedFrame},
+		{"input", KindTerminal, ToServer, Frame(ChannelInput, input), true, nil},
+		{"output", KindTerminal, ToClient, Frame(ChannelOutput, nil), true, nil},
+		{"status", KindTerminal, ToClient, Frame(ChannelStatus, []byte("{}")), true, nil},
+		{"resize", KindTerminal, ToServer, Frame(ChannelResize, size), true, nil},
+		{"size", KindTerminal, ToClient, control(`{"type":"size"}`), true, nil},
+		{"presence to the server", KindTerminal, ToServer, control(`{"type":"presence"}`), true, nil},
+		{"presence to the client", KindTerminal, ToClient, control(`{"type":"presence"}`), true, nil},
+		{"resize to another kind", "later", ToServer, Frame(ChannelResize, size), false, ErrForeignChannel},
+		{"size to another kind", "later", ToClient, control(`{"type":"size"}`), false, nil},
+		{"size to another kind, in another shape", "later", ToClient, control(`{"type":"size","size":"x"}`), false, nil},
+		{"input shorter than its header", KindTerminal, ToServer, Frame(ChannelInput, input[:11]), false, ErrMalformedFrame},
+		{"too long", KindTerminal, ToServer, make([]byte, MaxFrameBytes+1), false, ErrMalformedFrame},
+		{"control that is not JSON", KindTerminal, ToServer, control("{"), false, ErrMalformedFrame},
+		{"control whose type is not a string", KindTerminal, ToServer, control(`{"type":1}`), false, ErrMalformedFrame},
+		{"known control in another shape", KindTerminal, ToClient, control(`{"type":"exit","exit":"x"}`), false, ErrMalformedFrame},
+		{"output from a client", KindTerminal, ToServer, Frame(ChannelOutput, []byte("x")), false, ErrWrongDirection},
+		{"status from a client", KindTerminal, ToServer, Frame(ChannelStatus, []byte("{}")), false, ErrWrongDirection},
+		{"exit from a client", KindTerminal, ToServer, control(`{"type":"exit"}`), false, ErrWrongDirection},
+		{"size from a client", KindTerminal, ToServer, control(`{"type":"size"}`), false, ErrWrongDirection},
+		{"input from a server", KindTerminal, ToClient, Frame(ChannelInput, input), false, ErrWrongDirection},
+		{"resize from a server", KindTerminal, ToClient, Frame(ChannelResize, size), false, ErrWrongDirection},
+		{"takeSeat from a server", KindTerminal, ToClient, control(`{"type":"takeSeat"}`), false, ErrWrongDirection},
+		{"no direction", KindTerminal, 0, Frame(ChannelOutput, nil), false, ErrWrongDirection},
+		{"both directions", KindTerminal, ToServer | ToClient, Frame(ChannelOutput, nil), false, ErrWrongDirection},
 	} {
 		t.Run(tc.desc, func(t *testing.T) {
-			if _, _, known, err := NewReceiver(tc.kind).Receive(tc.msg); known != tc.known || !errors.Is(err, tc.err) {
+			if _, _, known, err := NewReceiver(tc.kind, tc.way).Receive(tc.msg); known != tc.known || !errors.Is(err, tc.err) {
 				t.Errorf("Receive = known %v, %v, want %v, %v", known, err, tc.known, tc.err)
 			}
 		})
+	}
+}
+
+// TestDecodeCreate covers what a create may not say, and that none of the status
+// a client sends is kept.
+func TestDecodeCreate(t *testing.T) {
+	t.Parallel()
+	const (
+		common = `"kind":"terminal","podName":"web-0","container":"app"`
+		spec   = `"spec":{` + common + `,"terminal":{"command":["sh"]}}`
+	)
+	named := func(name string) string { return `{"metadata":{"name":"` + name + `"},` + spec + `}` }
+	args := func(n int) string {
+		return `{"spec":{` + common + `,"terminal":{"command":["sh"` + strings.Repeat(`,""`, n-1) + `]}}}`
+	}
+	for _, tc := range []struct {
+		desc, in string
+		err      error
+	}{
+		{"no name", `{` + spec + `}`, nil},
+		{"an empty name", named(""), nil},
+		{"a matching name", named("web-0.app.shell"), nil},
+		{"an unknown top-level field", `{"later":1,` + spec + `}`, nil},
+		{"the most elements", args(MaxCommandArgs), nil},
+
+		{"another pod's name", named("web-1.app.shell"), ErrInvalidSession},
+		{"another container's name", named("web-0.db.shell"), ErrInvalidSession},
+		{"a name of another form", named("shell"), ErrInvalidSession},
+		{"spec twice", `{` + spec + `,` + spec + `}`, ErrInvalidSession},
+		{"spec twice, folded", `{` + spec + `,"Spec":{"podName":"db-0"}}`, ErrInvalidSession},
+		{"metadata twice", `{"metadata":{},"metaData":{"name":"x"},` + spec + `}`, ErrInvalidSession},
+		{"an unknown top-level field twice", `{"later":1,"later":2,` + spec + `}`, ErrInvalidSession},
+		{"kind twice", `{"spec":{"kind":"terminal",` + common + `,"terminal":{"command":["sh"]}}}`, ErrInvalidSession},
+		{"kind twice, folded", `{"spec":{"Kind":"later",` + common + `,"terminal":{"command":["sh"]}}}`, ErrInvalidSession},
+		{"podName twice, folded", `{"spec":{` + common + `,"PODNAME":"db-0","terminal":{"command":["sh"]}}}`, ErrInvalidSession},
+		// U+212A, the Kelvin sign, folds to k.
+		{"kind twice, folded outside ASCII", `{"spec":{"\u212Aind":"later",` + common + `,"terminal":{"command":["sh"]}}}`, ErrInvalidSession},
+		{"no member for the kind", `{"spec":{` + common + `}}`, ErrInvalidSession},
+		{"a null member for the kind", `{"spec":{` + common + `,"terminal":null}}`, ErrInvalidSession},
+		{"another kind's member", `{"spec":{` + common + `,"terminal":{"command":["sh"]},"later":{}}}`, ErrInvalidSession},
+		{"too many elements", args(MaxCommandArgs + 1), ErrInvalidSession},
+		{"no spec", `{}`, ErrInvalidSession},
+		{"a null spec", `{"spec":null}`, ErrInvalidSession},
+		{"not an object", `[]`, ErrInvalidSession},
+		{"cut short", `{` + spec, ErrInvalidSession},
+		{"a second object", `{` + spec + `}{}`, ErrInvalidSession},
+		{"empty", ``, ErrInvalidSession},
+
+		{"an unknown kind with the terminal's member", `{"spec":{"kind":"later","x":1,"terminal":{"command":["sh"]}}}`, ErrKindNotSupported},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			s, err := DecodeCreate([]byte(tc.in))
+			if !errors.Is(err, tc.err) || (err == nil) != (s != nil) {
+				t.Errorf("DecodeCreate = %+v, %v, want %v", s, err, tc.err)
+			}
+		})
+	}
+
+	t.Run("status", func(t *testing.T) {
+		for _, key := range []string{"status", "Status"} {
+			in := `{` + spec + `,"` + key + `":{"openedBy":{"username":"root"},"seats":[{"name":"writer","holder":{"attachmentID":"a"}}]}}`
+			s, err := DecodeCreate([]byte(in))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(s.Status, PodSessionStatus{}) {
+				t.Errorf("%s: a client's status was kept: %+v", key, s.Status)
+			}
+		}
+	})
+
+	t.Run("members", func(t *testing.T) {
+		if err := checkMembers("later", map[string]bool{"later": true, KindTerminal: false}); err != nil {
+			t.Error(err)
+		}
+		if err := checkMembers("later", map[string]bool{"later": true, KindTerminal: true}); !errors.Is(err, ErrInvalidSession) {
+			t.Errorf("two members = %v, want ErrInvalidSession", err)
+		}
+	})
+}
+
+// TestTextLimits covers the limits of the text a client chooses.
+func TestTextLimits(t *testing.T) {
+	t.Parallel()
+	id, label := strings.Repeat("a", MaxAttachmentIDBytes), strings.Repeat("~", MaxLabelBytes)
+	for _, tc := range []struct {
+		desc, id, label string
+		ok              bool
+	}{
+		{"empty", "", "", true},
+		{"the longest", id, label, true},
+		{"a space", "a 1", "my laptop", true},
+		{"a long ID", id + "a", "", false},
+		{"a long label", "", label + "~", false},
+		{"an escape in the ID", "a\x1b[2J", "", false},
+		{"an escape in the label", "", "a\x1b[2J", false},
+		{"a newline", "", "a\nb", false},
+		{"DEL", "", "a\x7f", false},
+		{"outside ASCII", "", "caf\u00e9", false},
+	} {
+		if err := CheckAttachment(tc.id, tc.label); (err == nil) != tc.ok || (err != nil && !errors.Is(err, ErrInvalidAttachment)) {
+			t.Errorf("%s: CheckAttachment = %v, want ok %v", tc.desc, err, tc.ok)
+		}
+	}
+
+	if err := CheckCommand([]string{"sh", strings.Repeat("x", MaxCommandBytes-2)}); err != nil {
+		t.Errorf("the longest command: %v", err)
+	}
+	const secret = "hunter2"
+	for desc, command := range map[string][]string{
+		"too many bytes":    {secret, strings.Repeat("x", MaxCommandBytes)},
+		"too many elements": append(make([]string, MaxCommandArgs), secret),
+	} {
+		if err := CheckCommand(command); !errors.Is(err, ErrInvalidSession) || strings.Contains(err.Error(), secret) {
+			t.Errorf("%s: CheckCommand = %v, want ErrInvalidSession without the command", desc, err)
+		}
 	}
 }
 
@@ -572,7 +723,7 @@ func TestControlRoundTrip(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for typ := range controlKinds {
+	for typ := range controlTypes {
 		if !seen[typ] {
 			t.Errorf("no sample of control type %q", typ)
 		}

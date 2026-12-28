@@ -59,6 +59,9 @@ var (
 	ErrMalformedFrame = errors.New("connect: malformed frame")
 	// ErrForeignChannel reports a message on a channel that another kind owns.
 	ErrForeignChannel = errors.New("connect: channel of another kind")
+	// ErrWrongDirection reports a message that only the reader's own end sends, such
+	// as output from a client.
+	ErrWrongDirection = errors.New("connect: message in the wrong direction")
 	// ErrTooManyUnknownFrames reports more than MaxUnknownFrames messages that the
 	// reader does not know.
 	ErrTooManyUnknownFrames = errors.New("connect: too many unknown frames")
@@ -191,22 +194,48 @@ const (
 	ControlSize ControlType = "size"
 )
 
-// controlKinds is every control type this version knows, with the kind that owns
-// it, "" for a common one.
-var controlKinds = map[ControlType]string{
-	ControlAttached:    "",
-	ControlCursor:      "",
-	ControlGap:         "",
-	ControlAttachments: "",
-	ControlAck:         "",
-	ControlRefused:     "",
-	ControlSeat:        "",
-	ControlTakeSeat:    "",
-	ControlReleaseSeat: "",
-	ControlCloseInput:  "",
-	ControlPresence:    "",
-	ControlExit:        "",
-	ControlSize:        KindTerminal,
+// Direction is which way a message goes on a stream.
+type Direction byte
+
+const (
+	// ToServer is from the client to the server.
+	ToServer Direction = 1
+	// ToClient is from the server to the client.
+	ToClient Direction = 2
+)
+
+// channelDirections is the ways each channel's messages go. A channel that a kind
+// owns belongs here too: without a row, its messages are refused.
+var channelDirections = map[Channel]Direction{
+	ChannelInput:   ToServer,
+	ChannelOutput:  ToClient,
+	ChannelStatus:  ToClient,
+	ChannelResize:  ToServer,
+	ChannelControl: ToServer | ToClient,
+}
+
+// controlRule is the kind that owns a control type, "" for a common one, and the
+// ways it goes.
+type controlRule struct {
+	kind string
+	ways Direction
+}
+
+// controlTypes is every control type this version knows.
+var controlTypes = map[ControlType]controlRule{
+	ControlAttached:    {"", ToClient},
+	ControlCursor:      {"", ToClient},
+	ControlGap:         {"", ToClient},
+	ControlAttachments: {"", ToClient},
+	ControlAck:         {"", ToClient},
+	ControlRefused:     {"", ToClient},
+	ControlSeat:        {"", ToClient},
+	ControlTakeSeat:    {"", ToServer},
+	ControlReleaseSeat: {"", ToServer},
+	ControlCloseInput:  {"", ToServer},
+	ControlPresence:    {"", ToServer | ToClient},
+	ControlExit:        {"", ToClient},
+	ControlSize:        {KindTerminal, ToClient},
 }
 
 // ReasonInputTooOld is a Control.Reason beside the status reasons: the input
@@ -234,57 +263,77 @@ type Control struct {
 	Size        *Size               `json:"size,omitempty"`
 }
 
-// ParseControl decodes a ChannelControl payload. Unknown fields are ignored and
-// an unknown type is returned as it is.
+// ParseControl decodes a ChannelControl payload. Unknown fields are ignored. Of a
+// type this version does not know only Type is returned: a later version may give
+// the other fields another shape.
 func ParseControl(payload []byte) (Control, error) {
+	typ, err := controlType(payload)
+	if err != nil {
+		return Control{}, err
+	}
+	if _, ok := controlTypes[typ]; !ok {
+		return Control{Type: typ}, nil
+	}
 	var c Control
 	if err := json.Unmarshal(payload, &c); err != nil {
 		return Control{}, fmt.Errorf("%w: control: %w", ErrMalformedFrame, err)
 	}
-	if c.Type == "" {
-		return Control{}, fmt.Errorf("%w: control without a type", ErrMalformedFrame)
-	}
 	return c, nil
 }
 
-// Receiver sorts the messages of one attachment into those to handle, those to
-// drop and those that end the stream. Both ends of a stream use one. It is not
-// safe for concurrent use.
+// controlType decodes the type of a ChannelControl payload and nothing else of it.
+func controlType(payload []byte) (ControlType, error) {
+	var head struct {
+		Type ControlType `json:"type"`
+	}
+	if err := json.Unmarshal(payload, &head); err != nil {
+		return "", fmt.Errorf("%w: control: %w", ErrMalformedFrame, err)
+	}
+	if head.Type == "" {
+		return "", fmt.Errorf("%w: control without a type", ErrMalformedFrame)
+	}
+	return head.Type, nil
+}
+
+// Receiver sorts the messages that one end of an attachment reads into those to
+// handle, those to drop and those that end the stream. Both ends of a stream use
+// one. It is not safe for concurrent use.
 type Receiver struct {
 	kind    string
+	way     Direction
 	unknown int
 }
 
-// NewReceiver returns a Receiver for an attachment to a session of that kind.
-func NewReceiver(kind string) *Receiver {
-	return &Receiver{kind: kind}
+// NewReceiver returns a Receiver for an attachment to a session of that kind. way
+// is where the messages it reads go: a server passes ToServer and a client
+// ToClient. With any other value it takes no message.
+func NewReceiver(kind string, way Direction) *Receiver {
+	return &Receiver{kind: kind, way: way}
 }
 
 // Receive splits a message into its channel and payload, which aliases msg. When
 // known is false this version does not know the message's channel or its control
 // type: it is counted, and the caller drops it. An error ends the stream; it is
-// ErrMalformedFrame, ErrForeignChannel or ErrTooManyUnknownFrames.
+// ErrMalformedFrame, ErrForeignChannel, ErrWrongDirection or
+// ErrTooManyUnknownFrames.
 func (r *Receiver) Receive(msg []byte) (ch Channel, payload []byte, known bool, err error) {
 	ch, payload, err = ParseFrame(msg)
 	if err != nil {
 		return 0, nil, false, err
 	}
 	switch ch {
-	case ChannelInput:
-		var f InputFrame
-		if err := f.UnmarshalBinary(payload); err != nil {
-			return 0, nil, false, err
-		}
-		known = true
-	case ChannelOutput, ChannelStatus:
+	case ChannelInput, ChannelOutput, ChannelStatus:
 		known = true
 	case ChannelControl:
-		c, err := ParseControl(payload)
+		typ, err := controlType(payload)
 		if err != nil {
 			return 0, nil, false, err
 		}
-		owner, ok := controlKinds[c.Type]
-		known = ok && (owner == "" || owner == r.kind)
+		rule, ok := controlTypes[typ]
+		known = ok && (rule.kind == "" || rule.kind == r.kind)
+		if known && !r.takes(rule.ways) {
+			return 0, nil, false, fmt.Errorf("%w: control type %s", ErrWrongDirection, typ)
+		}
 	default:
 		owner := channelKind(ch)
 		if owner != "" && owner != r.kind {
@@ -297,8 +346,27 @@ func (r *Receiver) Receive(msg []byte) (ch Channel, payload []byte, known bool, 
 		if r.unknown > MaxUnknownFrames {
 			return 0, nil, false, fmt.Errorf("%w: more than %d", ErrTooManyUnknownFrames, MaxUnknownFrames)
 		}
+		return ch, payload, false, nil
 	}
-	return ch, payload, known, nil
+	if !r.takes(channelDirections[ch]) {
+		return 0, nil, false, fmt.Errorf("%w: channel %d", ErrWrongDirection, ch)
+	}
+	// What is left can only be malformed.
+	switch ch {
+	case ChannelInput:
+		err = new(InputFrame).UnmarshalBinary(payload)
+	case ChannelControl:
+		_, err = ParseControl(payload)
+	}
+	if err != nil {
+		return 0, nil, false, err
+	}
+	return ch, payload, true, nil
+}
+
+// takes reports whether a message that goes these ways may arrive here.
+func (r *Receiver) takes(ways Direction) bool {
+	return (r.way == ToServer || r.way == ToClient) && ways&r.way != 0
 }
 
 // Unknown returns how many messages were not known.

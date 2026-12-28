@@ -142,7 +142,11 @@ type PodSessionSpec struct {
 
 // TerminalSpec is the terminal kind's part of a spec.
 type TerminalSpec struct {
-	// Command is the program and its arguments. It is not run in a shell.
+	// Command is the program and its arguments. It is not run in a shell. It has
+	// at most MaxCommandArgs elements of at most MaxCommandBytes in total.
+	//
+	// Anyone who can get or list sessions reads it, so it must carry no secret,
+	// and no component logs it.
 	Command []string `json:"command"`
 
 	// Columns and Rows are the terminal's first size. Unset means DefaultColumns
@@ -223,10 +227,11 @@ type SessionSeat struct {
 
 // SessionAttachment names an attached client.
 type SessionAttachment struct {
-	// Subject is the client's user name, as the server authenticated it.
-	Subject string `json:"subject,omitempty"`
+	// Subject is the client's user, as the server authenticated it.
+	Subject *SessionSubject `json:"subject,omitempty"`
 
-	// AttachmentID is the client's PodSessionAttachOptions.AttachmentID.
+	// AttachmentID is the client's PodSessionAttachOptions.AttachmentID. It names
+	// an attachment only together with Subject.
 	AttachmentID string `json:"attachmentID,omitempty"`
 
 	// Label is the client's PodSessionAttachOptions.Label. Nothing verifies it.
@@ -268,7 +273,8 @@ type PodSessionAttachOptions struct {
 
 	// AttachmentID names the attachment. The client chooses it, at random, and
 	// keeps it when it reconnects, so input sent twice is used once. Empty means
-	// the server chooses, and the client cannot resume its input.
+	// the server chooses, and the client cannot resume its input. It is at most
+	// MaxAttachmentIDBytes of printable ASCII.
 	AttachmentID string `json:"attachmentID,omitempty"`
 
 	// Input asks for the right to send data toward the pod. Without it the client
@@ -276,7 +282,7 @@ type PodSessionAttachOptions struct {
 	Input bool `json:"input,omitempty"`
 
 	// Label is a name for the client shown to the others, such as the window or
-	// the device.
+	// the device. It is at most MaxLabelBytes of printable ASCII.
 	Label string `json:"label,omitempty"`
 
 	// Seat is the name of the seat that SeatClaim is about.
@@ -317,11 +323,20 @@ func (in *PodSessionSpec) DeepCopyInto(out *PodSessionSpec) {
 }
 
 // DeepCopyInto copies the receiver into out.
+func (in *SessionAttachment) DeepCopyInto(out *SessionAttachment) {
+	*out = *in
+	if in.Subject != nil {
+		v := *in.Subject
+		out.Subject = &v
+	}
+}
+
+// DeepCopyInto copies the receiver into out.
 func (in *SessionSeat) DeepCopyInto(out *SessionSeat) {
 	*out = *in
 	if in.Holder != nil {
-		v := *in.Holder
-		out.Holder = &v
+		out.Holder = new(SessionAttachment)
+		in.Holder.DeepCopyInto(out.Holder)
 	}
 }
 
