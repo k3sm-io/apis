@@ -8466,7 +8466,9 @@ func (x *StopContainerResponse) GetFailureReason() FailureReason {
 	return FailureReason_FAILURE_REASON_UNSPECIFIED
 }
 
-// SessionSubject is an authenticated user.
+// SessionSubject is an authenticated user. uid is carried when the authenticator
+// supplied one and may be empty. Attachments are keyed on the pair (username,
+// uid) exactly as given, so an empty uid is a distinct, valid value.
 type SessionSubject struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
@@ -9302,8 +9304,7 @@ func (x *SessionSeat) GetHolder() *SessionAttachment {
 
 // AttachSessionRequest is one frame from a client: exactly one member of one of
 // the two oneofs. A receiver refuses with INVALID_ARGUMENT a message with both
-// oneofs set, and a start unless its subject.username and its subject.uid are both
-// set.
+// oneofs set, and a start without subject.username. subject.uid may be empty.
 type AttachSessionRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Frame:
@@ -9482,8 +9483,9 @@ type AttachSessionStart struct {
 	// uid, when set, asserts the instance of the session: FAILED_PRECONDITION on
 	// another. Required with resume_offset.
 	Uid string `protobuf:"bytes,4,opt,name=uid,proto3" json:"uid,omitempty"`
-	// subject is who the client is, as the API server authenticated them. Both of
-	// its fields are required.
+	// subject is who the client is, as the API server authenticated them. Its
+	// username is required; its uid is carried when the authenticator supplied one
+	// and may be empty.
 	Subject *SessionSubject `protobuf:"bytes,5,opt,name=subject,proto3" json:"subject,omitempty"`
 	// attachment_id is chosen by the client and kept across a reconnect. A second
 	// stream with the same subject and attachment_id replaces the first and keeps

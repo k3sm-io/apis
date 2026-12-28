@@ -2298,7 +2298,9 @@ enum FailureReason {
 // adds a member with a new number and changes nothing else here.
 // ---------------------------------------------------------------------------
 
-// SessionSubject is an authenticated user.
+// SessionSubject is an authenticated user. uid is carried when the authenticator
+// supplied one and may be empty. Attachments are keyed on the pair (username,
+// uid) exactly as given, so an empty uid is a distinct, valid value.
 message SessionSubject {
   string username = 1;
   string uid = 2;
@@ -2528,8 +2530,7 @@ message SessionSeat {
 
 // AttachSessionRequest is one frame from a client: exactly one member of one of
 // the two oneofs. A receiver refuses with INVALID_ARGUMENT a message with both
-// oneofs set, and a start unless its subject.username and its subject.uid are both
-// set.
+// oneofs set, and a start without subject.username. subject.uid may be empty.
 message AttachSessionRequest {
   oneof frame {
     // start is the first frame, and only the first.
@@ -2565,8 +2566,9 @@ message AttachSessionStart {
   // another. Required with resume_offset.
   string uid = 4;
 
-  // subject is who the client is, as the API server authenticated them. Both of
-  // its fields are required.
+  // subject is who the client is, as the API server authenticated them. Its
+  // username is required; its uid is carried when the authenticator supplied one
+  // and may be empty.
   SessionSubject subject = 5;
 
   // attachment_id is chosen by the client and kept across a reconnect. A second

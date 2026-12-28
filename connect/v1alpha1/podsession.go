@@ -210,7 +210,9 @@ type TerminalStatus struct {
 	Rows    int32 `json:"rows,omitempty"`
 }
 
-// SessionSubject is an authenticated user.
+// SessionSubject is an authenticated user. UID is carried when the
+// authenticator supplied one and may be empty. Attachments are keyed on the pair
+// (Username, UID) exactly as given, so an empty UID is a distinct, valid value.
 type SessionSubject struct {
 	Username string `json:"username"`
 	UID      string `json:"uid,omitempty"`
