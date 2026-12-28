@@ -1,0 +1,11 @@
+{
+  "kind": "PodSessionAttachOptions",
+  "apiVersion": "connect.k3sm.io/v1alpha1",
+  "attachmentID": "a-1",
+  "input": true,
+  "label": "laptop",
+  "seat": "writer",
+  "seatClaim": "IfFree",
+  "sessionUID": "u-1",
+  "resumeOffset": 4096
+}

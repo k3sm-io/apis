@@ -1,0 +1,3 @@
+go test fuzz v1
+bool(false)
+[]byte("\x05{\"type\":\"later\",\"Type\":\"ack\",\"sequence\":3}")

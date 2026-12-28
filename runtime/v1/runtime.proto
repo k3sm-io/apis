@@ -25,8 +25,8 @@ option go_package = "k3sm.io/apis/runtime/v1;runtimev1";
 // there is no numeric range to reserve. The provider/runtimed process split
 // adds resource and metrics RPCs to THIS service — append-only; do not remove
 // or rename the methods below. ListPodStats, RestartContainer,
-// StartContainer, ReopenContainerLog, and StopContainer were added later, in
-// that order, append-only.
+// StartContainer, ReopenContainerLog, StopContainer, and the four session RPCs
+// were added later, in that order, append-only.
 service Runtime {
   // CreatePod materializes and starts a PodBox: it creates the per-pod dir,
   // applies the Seatbelt profile, and posix_spawns each container as a native
@@ -140,6 +140,33 @@ service Runtime {
   // is being deleted answers FailedPrecondition. Appended after
   // ReopenContainerLog (the service is append-only).
   rpc StopContainer(StopContainerRequest) returns (StopContainerResponse);
+
+  // OpenSession starts a kept session in a container and leaves it running: the
+  // session outlives every client, the caller and a restart of the same build of
+  // the daemon. The set member of the request's options is the session's kind; a
+  // request with none set (a kind this build does not know arrives that way) is
+  // refused with UNIMPLEMENTED. ALREADY_EXISTS when the container holds a session
+  // of that name, an ended one included until its exit_ttl passes. Appended after
+  // StopContainer (the service is append-only), as are the three below.
+  rpc OpenSession(OpenSessionRequest) returns (OpenSessionResponse);
+
+  // AttachSession joins one client to a session. The first request frame MUST be
+  // start and the first response frame is attached; kept output from the chosen
+  // offset follows, then live output, and exit is the last frame. Ending the
+  // stream detaches the client and leaves the session running. A client that
+  // falls behind loses output and is told how much (gap), and never slows the
+  // session or another client.
+  //
+  // A frame with neither oneof set is one this build does not know: the reader
+  // drops and counts it, and ends the stream when there are too many.
+  rpc AttachSession(stream AttachSessionRequest) returns (stream AttachSessionResponse);
+
+  // EndSession ends a session and forgets it, its exit status included.
+  // NOT_FOUND when the container holds none of that name.
+  rpc EndSession(EndSessionRequest) returns (EndSessionResponse);
+
+  // ListSessions returns the sessions the node holds, running and ended.
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
 }
 
 // ---------------------------------------------------------------------------
@@ -2259,4 +2286,544 @@ enum FailureReason {
   // pod's per-container stop or restart); the embedded status carries
   // codes.Unimplemented.
   FAILURE_REASON_UNSUPPORTED = 17;
+}
+
+// ---------------------------------------------------------------------------
+// Kept sessions. shim/v1 names these messages too, so the hop from the node to
+// the runtime daemon and the hop from the daemon to a container's shim carry one
+// shape. The public form of a session is k3sm.io/apis/connect/v1alpha1.
+//
+// A session has a kind. A kind is one member of each oneof named options, detail
+// and kind_frame, under the same field name, which is the kind's name. A new kind
+// adds a member with a new number and changes nothing else here.
+// ---------------------------------------------------------------------------
+
+// SessionSubject is an authenticated user. uid is carried when the authenticator
+// supplied one and may be empty. Attachments are keyed on the pair (username,
+// uid) exactly as given, so an empty uid is a distinct, valid value.
+message SessionSubject {
+  string username = 1;
+  string uid = 2;
+
+  reserved 100 to 149;
+}
+
+// OpenSessionRequest starts a session.
+message OpenSessionRequest {
+  // pod_id is the pod that holds the container.
+  string pod_id = 1;
+
+  // container is the container the session runs in. A kind whose target is the
+  // whole pod still names one: its shim holds the session.
+  string container = 2;
+
+  // name names the session, a DNS label unique within the container.
+  string name = 3;
+
+  // replay_bytes bounds the output kept for a later attach; 0 means the default.
+  // Past it the oldest bytes are dropped and counted. A kind with no replay
+  // refuses any other value.
+  uint64 replay_bytes = 4;
+
+  // idle_ttl ends the session once no client has been attached for this long;
+  // unset or zero means the default. There is no value for never.
+  google.protobuf.Duration idle_ttl = 5;
+
+  // exit_ttl is how long an ended session, its last output and its exit status
+  // are kept; unset or zero means the default.
+  google.protobuf.Duration exit_ttl = 6;
+
+  // presence_required records that data toward the pod needs a proof of user
+  // presence. A server that does not enforce it MUST refuse true.
+  bool presence_required = 7;
+
+  // opened_by is who created the session, as the API server authenticated them.
+  // It is never copied from a client's request.
+  SessionSubject opened_by = 8;
+
+  // options is the kind and what it needs. Unset is refused with UNIMPLEMENTED.
+  oneof options {
+    TerminalOptions terminal = 20;
+  }
+
+  reserved 100 to 149;
+}
+
+// TerminalOptions opens a session of the terminal kind: a command on a pty.
+message TerminalOptions {
+  // command is the program and its arguments. It runs with the container's
+  // environment and working directory, as an Exec does. It has at most 256
+  // elements of at most 32768 bytes in total. Anyone who can get or list sessions
+  // reads it, so it must carry no secret, and it is never logged.
+  repeated string command = 1;
+
+  // size is the terminal's first size; unset or zero means 80 by 24.
+  TerminalSize size = 2;
+
+  reserved 100 to 149;
+}
+
+// OpenSessionResponse reports the started session.
+message OpenSessionResponse {
+  SessionStatus status = 1;
+
+  reserved 100 to 149;
+}
+
+// SessionPhase is a session's place in its life.
+enum SessionPhase {
+  SESSION_PHASE_UNSPECIFIED = 0;
+  SESSION_PHASE_RUNNING = 1;
+  // SESSION_PHASE_ENDED: the session is over and readable until exit_ttl passes.
+  SESSION_PHASE_ENDED = 2;
+}
+
+// SessionEndReason is why a session ended. A session whose shim is gone has no
+// status to carry a reason, so the two ends that cause that have no value here.
+enum SessionEndReason {
+  SESSION_END_REASON_UNSPECIFIED = 0;
+  // SESSION_END_REASON_COMMAND_EXITED: the session's own command exited.
+  SESSION_END_REASON_COMMAND_EXITED = 1;
+  // SESSION_END_REASON_CONTAINER_EXITED: the container exited.
+  SESSION_END_REASON_CONTAINER_EXITED = 2;
+  // SESSION_END_REASON_OOM_KILLED: the pod was killed for its memory use.
+  SESSION_END_REASON_OOM_KILLED = 3;
+  // SESSION_END_REASON_DELETED: EndSession, or the pod's deletion.
+  SESSION_END_REASON_DELETED = 4;
+  // SESSION_END_REASON_IDLE_TIMEOUT: nobody was attached for idle_ttl.
+  SESSION_END_REASON_IDLE_TIMEOUT = 5;
+}
+
+// SessionStatus describes one session completely: a server that keeps nothing
+// rebuilds the public object from it and the name of the node.
+message SessionStatus {
+  // name, pod_id and container are as in OpenSessionRequest.
+  string name = 1;
+
+  // uid identifies this instance of the name. An offset is only meaningful
+  // together with the uid it was read under.
+  string uid = 2;
+
+  string pod_id = 3;
+  string container = 4;
+
+  // created_at is when the session was opened.
+  google.protobuf.Timestamp created_at = 5;
+
+  // opened_by, replay_bytes, idle_ttl and presence_required are as in
+  // OpenSessionRequest, with the defaults filled in.
+  SessionSubject opened_by = 6;
+  uint64 replay_bytes = 7;
+  google.protobuf.Duration idle_ttl = 8;
+  bool presence_required = 9;
+
+  SessionPhase phase = 10;
+
+  // end_reason is set iff the session has ended, for every kind.
+  SessionEndReason end_reason = 11;
+
+  // exit is set iff the session has ended and its kind has an exit status.
+  SessionExit exit = 12;
+
+  // attachments is the number of attached clients.
+  uint32 attachments = 13;
+
+  // last_attached_at is when a client was last attached; unset if none ever was.
+  google.protobuf.Timestamp last_attached_at = 14;
+
+  // seats is every seat the kind has, a free one without a holder.
+  repeated SessionSeat seats = 15;
+
+  // next_offset is the offset the next output byte will have, the number of
+  // bytes the session has written. Offsets count output bytes from 0.
+  uint64 next_offset = 16;
+
+  // replay_bytes_held is the output the replay buffer holds now, the bytes just
+  // before next_offset.
+  uint64 replay_bytes_held = 17;
+
+  // bytes_dropped is the output the replay buffer has dropped.
+  uint64 bytes_dropped = 18;
+
+  // gaps is how many gaps clients were told of.
+  uint64 gaps = 19;
+
+  // frames_refused is the input answered refused.
+  uint64 frames_refused = 20;
+
+  // frames_unknown is the frames dropped because the reader did not know them.
+  uint64 frames_unknown = 21;
+
+  // pid is the session leader's pid, and its process group's id; 0 for a kind
+  // that runs no process.
+  int32 pid = 22;
+
+  // start_unix_nano is the leader's start time, in Unix nanoseconds; with pid it
+  // identifies the leader across pid reuse.
+  int64 start_unix_nano = 23;
+
+  // kind is the kind's name, the field name of the member of detail that is set.
+  // A reader that does not know that member finds detail unset, and learns the
+  // kind here. It is always set.
+  string kind = 24;
+
+  // detail is what the kind reports. A reader that finds it unset does not know
+  // the kind and still uses the rest.
+  oneof detail {
+    TerminalDetail terminal = 40;
+  }
+
+  reserved 100 to 149;
+}
+
+// TerminalDetail is the terminal kind's part of a SessionStatus.
+message TerminalDetail {
+  // options is what the session was opened with.
+  TerminalOptions options = 1;
+
+  // size is the terminal's current size.
+  TerminalSize size = 2;
+
+  reserved 100 to 149;
+}
+
+// SessionExit is the exit status of a session's command.
+message SessionExit {
+  // exit_code is the exit code when the command exited normally (signal == 0).
+  int32 exit_code = 1;
+
+  // signal is the number of the signal that ended the command; 0 means it exited
+  // normally and exit_code is authoritative.
+  int32 signal = 2;
+
+  // finished_at is when the exit was observed.
+  google.protobuf.Timestamp finished_at = 3;
+
+  reserved 100 to 149;
+}
+
+// SessionAttachment names one attached client. An attachment is keyed on its
+// subject and its attachment_id together: the same id under another subject is
+// another attachment.
+message SessionAttachment {
+  // attachment_id is at most 128 bytes of printable ASCII.
+  string attachment_id = 1;
+  SessionSubject subject = 2;
+
+  // label is chosen by the client and not verified. It is at most 128 bytes of
+  // printable ASCII.
+  string label = 3;
+
+  reserved 100 to 149;
+}
+
+// SessionSeat is a seat of a session's kind and who holds it.
+message SessionSeat {
+  // name is the seat's name, such as writer.
+  string name = 1;
+
+  // holder is unset when the seat is free.
+  SessionAttachment holder = 2;
+
+  reserved 100 to 149;
+}
+
+// AttachSessionRequest is one frame from a client: exactly one member of one of
+// the two oneofs. A receiver refuses with INVALID_ARGUMENT a message with both
+// oneofs set, and a start without subject.username. subject.uid may be empty.
+message AttachSessionRequest {
+  oneof frame {
+    // start is the first frame, and only the first.
+    AttachSessionStart start = 1;
+    // data goes toward the pod.
+    SessionInput data = 2;
+    // take_seat takes a seat, from its holder if there is one.
+    TakeSessionSeat take_seat = 3;
+    // release_seat gives a seat up. No effect on another's seat.
+    ReleaseSessionSeat release_seat = 4;
+    // close_input says that no more data follows from this attachment. Data from
+    // the pod goes on. A kind whose input cannot be closed answers refused.
+    CloseSessionInput close_input = 5;
+  }
+
+  // kind_frame is a frame of the session's own kind.
+  oneof kind_frame {
+    TerminalFrame terminal = 20;
+  }
+
+  reserved 100 to 149;
+}
+
+// AttachSessionStart names the session and the client.
+message AttachSessionStart {
+  string pod_id = 1;
+  string container = 2;
+
+  // name names the session.
+  string name = 3;
+
+  // uid, when set, asserts the instance of the session: FAILED_PRECONDITION on
+  // another. Required with resume_offset.
+  string uid = 4;
+
+  // subject is who the client is, as the API server authenticated them. Its
+  // username is required; its uid is carried when the authenticator supplied one
+  // and may be empty.
+  SessionSubject subject = 5;
+
+  // attachment_id is chosen by the client and kept across a reconnect. A second
+  // stream with the same subject and attachment_id replaces the first and keeps
+  // its seat and its input sequence. It is at most 128 bytes of printable ASCII;
+  // a longer one or any other byte is INVALID_ARGUMENT.
+  string attachment_id = 6;
+
+  // allow_input is true when the caller has authorized the client to send data
+  // and take a seat. Without it either is refused.
+  bool allow_input = 7;
+
+  // resume_offset is the offset of the first byte the client has not seen. Unset
+  // replays everything kept. Output from there on that is no longer kept is
+  // reported as a gap; an offset past next_offset is OUT_OF_RANGE.
+  optional uint64 resume_offset = 8;
+
+  // label is a name for the client, not verified, such as the window or the
+  // device. It is shown beside subject. It is limited as attachment_id is.
+  string label = 9;
+
+  // seat_claim is what the client does about a seat on attach. Unset leaves the
+  // seats alone. It needs allow_input.
+  SessionSeatClaim seat_claim = 10;
+
+  reserved 100 to 149;
+}
+
+// SessionSeatClaim claims a seat on attach.
+message SessionSeatClaim {
+  // name is the seat's name.
+  string name = 1;
+  SessionSeatClaimMode mode = 2;
+
+  reserved 100 to 149;
+}
+
+// SessionSeatClaimMode is how a seat is claimed.
+enum SessionSeatClaimMode {
+  // SESSION_SEAT_CLAIM_MODE_UNSPECIFIED: leave the seat. A client that replaces
+  // its own earlier stream keeps the seat that stream held.
+  SESSION_SEAT_CLAIM_MODE_UNSPECIFIED = 0;
+  // SESSION_SEAT_CLAIM_MODE_IF_FREE: take it when nobody holds it.
+  SESSION_SEAT_CLAIM_MODE_IF_FREE = 1;
+  // SESSION_SEAT_CLAIM_MODE_TAKE: take it, from its holder if there is one.
+  SESSION_SEAT_CLAIM_MODE_TAKE = 2;
+}
+
+// SessionInput is numbered data toward the pod.
+message SessionInput {
+  // sequence numbers the frames of one attachment, from 1, increasing. A number
+  // at or below the last one handled is acknowledged and not used again. The last
+  // one handled is kept for the session's life, across a detach.
+  uint64 sequence = 1;
+
+  // age_millis is how long ago the data was produced, by the client's own clock.
+  // A kind with an input expiry refuses data older than it; for any other kind it
+  // is 0 and unread. It is a statement of the client, not a protection against a
+  // repeat: only sequence is.
+  uint32 age_millis = 2;
+
+  bytes data = 3;
+
+  reserved 100 to 149;
+}
+
+// TakeSessionSeat takes the seat it names.
+message TakeSessionSeat {
+  string name = 1;
+
+  reserved 100 to 149;
+}
+
+// ReleaseSessionSeat releases the seat it names.
+message ReleaseSessionSeat {
+  string name = 1;
+
+  reserved 100 to 149;
+}
+
+// CloseSessionInput is empty.
+message CloseSessionInput {
+  reserved 100 to 149;
+}
+
+// TerminalFrame is a frame of the terminal kind, in either direction.
+message TerminalFrame {
+  oneof frame {
+    // resize, from a client, is its size. The writer's sets the terminal's; any
+    // other client's is remembered and applies when it takes the seat.
+    TerminalSize resize = 1;
+    // resized, to every client, is the terminal's new size.
+    TerminalSize resized = 2;
+  }
+
+  reserved 100 to 149;
+}
+
+// AttachSessionResponse is one frame to a client: exactly one member of one of
+// the two oneofs.
+message AttachSessionResponse {
+  oneof frame {
+    // attached is the first frame.
+    SessionAttached attached = 1;
+    // data comes from the pod.
+    SessionOutput data = 2;
+    // gap reports output this client will not get. Output continues at gap.to.
+    SessionGap gap = 3;
+    // attachments lists everyone attached, this client included: once after
+    // attached, then to every client on every change.
+    SessionAttachments attachments = 4;
+    // seat reports a seat's new holder, to every client, on every change.
+    SessionSeat seat = 5;
+    SessionAck ack = 6;
+    SessionRefused refused = 7;
+    // exit is the session's end, after all of its output, and the last frame.
+    SessionEnded exit = 8;
+  }
+
+  // kind_frame is a frame of the session's own kind.
+  oneof kind_frame {
+    TerminalFrame terminal = 20;
+  }
+
+  reserved 100 to 149;
+}
+
+// SessionAttached answers start.
+message SessionAttached {
+  // status is the session as of the attach.
+  SessionStatus status = 1;
+
+  // offset is where this client's output begins; a gap frame follows when the
+  // client asked for an earlier one.
+  uint64 offset = 2;
+
+  // last_input_sequence is the last input handled for this attachment; a
+  // reconnecting client sends only later ones again.
+  uint64 last_input_sequence = 3;
+
+  reserved 100 to 149;
+}
+
+// SessionOutput is data from the pod.
+message SessionOutput {
+  // offset is the offset of data's first byte.
+  uint64 offset = 1;
+  bytes data = 2;
+
+  reserved 100 to 149;
+}
+
+// SessionGap is the range [from, to) of output offsets a client missed.
+message SessionGap {
+  uint64 from = 1;
+  uint64 to = 2;
+
+  reserved 100 to 149;
+}
+
+// SessionAttachments is the attachments of a session, in the order they joined.
+message SessionAttachments {
+  repeated SessionAttachment attachments = 1;
+
+  reserved 100 to 149;
+}
+
+// SessionAck acknowledges every input frame up to sequence. It counts frames, not
+// bytes.
+message SessionAck {
+  uint64 sequence = 1;
+
+  reserved 100 to 149;
+}
+
+// SessionRefused reports a frame that had no effect: the input numbered sequence,
+// or with sequence 0 a take_seat, whose seat it names, or a close_input.
+message SessionRefused {
+  uint64 sequence = 1;
+  SessionRefusal reason = 2;
+
+  // written is how many of the input's bytes reached the pod before the rest was
+  // discarded.
+  uint32 written = 3;
+
+  // seat is the seat a refused take_seat named.
+  string seat = 4;
+
+  reserved 100 to 149;
+}
+
+// SessionRefusal is why a frame was refused.
+enum SessionRefusal {
+  SESSION_REFUSAL_UNSPECIFIED = 0;
+  // SESSION_REFUSAL_SEAT_HELD: the client does not hold the seat it needs.
+  SESSION_REFUSAL_SEAT_HELD = 1;
+  // SESSION_REFUSAL_NOT_PERMITTED: the client attached without allow_input.
+  SESSION_REFUSAL_NOT_PERMITTED = 2;
+  // SESSION_REFUSAL_STALE: the input passed the kind's input expiry.
+  SESSION_REFUSAL_STALE = 3;
+  // SESSION_REFUSAL_ENDED: the session has ended.
+  SESSION_REFUSAL_ENDED = 4;
+  // SESSION_REFUSAL_LIMIT: too much input is waiting to be written, or the
+  // session already tracks the input of as many attachments as it can.
+  SESSION_REFUSAL_LIMIT = 5;
+  // SESSION_REFUSAL_UNSUPPORTED: the kind does not take this frame.
+  SESSION_REFUSAL_UNSUPPORTED = 6;
+}
+
+// SessionEnded reports the end of a session.
+message SessionEnded {
+  // exit is unset for a kind with no exit status.
+  SessionExit exit = 1;
+  SessionEndReason end_reason = 2;
+
+  reserved 100 to 149;
+}
+
+// EndSessionRequest ends a session.
+message EndSessionRequest {
+  string pod_id = 1;
+  string container = 2;
+
+  // name names the session.
+  string name = 3;
+
+  // uid, when set, asserts the instance of the session: FAILED_PRECONDITION on
+  // another, which is left running.
+  string uid = 4;
+
+  reserved 100 to 149;
+}
+
+// EndSessionResponse reports the session as it ended.
+message EndSessionResponse {
+  SessionStatus status = 1;
+
+  reserved 100 to 149;
+}
+
+// ListSessionsRequest selects sessions.
+message ListSessionsRequest {
+  // pod_id limits the answer to one pod; empty means every pod on the node.
+  string pod_id = 1;
+
+  // container limits the answer to one container of pod_id; empty means all.
+  string container = 2;
+
+  reserved 100 to 149;
+}
+
+// ListSessionsResponse is the selected sessions, ordered by pod_id, container and
+// name.
+message ListSessionsResponse {
+  repeated SessionStatus sessions = 1;
+
+  reserved 100 to 149;
 }

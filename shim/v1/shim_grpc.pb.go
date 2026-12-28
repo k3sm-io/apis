@@ -20,13 +20,12 @@
 // details owned by the runtime build, listed so a reader knows they exist; they
 // are not part of the messages. A second unix socket in the same shim directory
 // carries file descriptors by SCM_RIGHTS: a tty Exec's pty slave, a rotated log
-// file for ReopenLog, and both ends of an OpenTerminal's pty. Each descriptor is
-// matched to its call by a token in gRPC metadata (k3sm-pty-token on Exec and
-// OpenTerminal, k3sm-pty-master-token on OpenTerminal, k3sm-log-token on
-// ReopenLog). An Exec
-// stream reports its session's pid and start time in response-header metadata
-// (k3sm-session-pid, k3sm-session-start), so the caller can end that session
-// when the stream ends.
+// file for ReopenLog, and both ends of the pty of an OpenSession of the terminal
+// kind. Each descriptor is matched to its call by a token in gRPC metadata
+// (k3sm-pty-token on Exec and OpenSession, k3sm-pty-master-token on OpenSession,
+// k3sm-log-token on ReopenLog). An Exec stream reports its session's pid and
+// start time in response-header metadata (k3sm-session-pid, k3sm-session-start),
+// so the caller can end that session when the stream ends.
 //
 // Conventions (kept for consistency with the sibling packages, not as a compat
 // promise): field numbers are never renumbered or repurposed within a build
@@ -55,14 +54,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ContainerShim_Status_FullMethodName         = "/k3sm.shim.v1.ContainerShim/Status"
-	ContainerShim_Exec_FullMethodName           = "/k3sm.shim.v1.ContainerShim/Exec"
-	ContainerShim_Follow_FullMethodName         = "/k3sm.shim.v1.ContainerShim/Follow"
-	ContainerShim_Signal_FullMethodName         = "/k3sm.shim.v1.ContainerShim/Signal"
-	ContainerShim_ReopenLog_FullMethodName      = "/k3sm.shim.v1.ContainerShim/ReopenLog"
-	ContainerShim_OpenTerminal_FullMethodName   = "/k3sm.shim.v1.ContainerShim/OpenTerminal"
-	ContainerShim_AttachTerminal_FullMethodName = "/k3sm.shim.v1.ContainerShim/AttachTerminal"
-	ContainerShim_EndTerminal_FullMethodName    = "/k3sm.shim.v1.ContainerShim/EndTerminal"
+	ContainerShim_Status_FullMethodName        = "/k3sm.shim.v1.ContainerShim/Status"
+	ContainerShim_Exec_FullMethodName          = "/k3sm.shim.v1.ContainerShim/Exec"
+	ContainerShim_Follow_FullMethodName        = "/k3sm.shim.v1.ContainerShim/Follow"
+	ContainerShim_Signal_FullMethodName        = "/k3sm.shim.v1.ContainerShim/Signal"
+	ContainerShim_ReopenLog_FullMethodName     = "/k3sm.shim.v1.ContainerShim/ReopenLog"
+	ContainerShim_OpenSession_FullMethodName   = "/k3sm.shim.v1.ContainerShim/OpenSession"
+	ContainerShim_AttachSession_FullMethodName = "/k3sm.shim.v1.ContainerShim/AttachSession"
+	ContainerShim_EndSession_FullMethodName    = "/k3sm.shim.v1.ContainerShim/EndSession"
 )
 
 // ContainerShimClient is the client API for ContainerShim service.
@@ -100,22 +99,19 @@ type ContainerShimClient interface {
 	// ReopenLog closes and reopens the container's log file at its configured
 	// path, so a rotation by the daemon takes effect without losing output.
 	ReopenLog(ctx context.Context, in *ReopenLogRequest, opts ...grpc.CallOption) (*ReopenLogResponse, error)
-	// OpenTerminal starts a command on a pty in the container's context and keeps
-	// it: the session belongs to the shim, not to a stream, so it runs on with no
-	// viewer attached and across a restart of the daemon. The daemon opens the pty
-	// and hands both ends over (see SIDE CHANNELS). ALREADY_EXISTS when the shim
-	// holds a session of that name, ended ones included until they expire.
-	OpenTerminal(ctx context.Context, in *OpenTerminalRequest, opts ...grpc.CallOption) (*OpenTerminalResponse, error)
-	// AttachTerminal joins one viewer to a session. The first request frame MUST be
-	// start and the first response frame is attached; buffered output from the
-	// chosen offset follows, then live output, and exit is the last frame. Ending
-	// the stream detaches the viewer and leaves the session running. Any number of
-	// viewers attach at once; one that falls behind loses output and is told how
-	// much (gap), and never slows the session or another viewer.
-	AttachTerminal(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[AttachTerminalRequest, AttachTerminalResponse], error)
-	// EndTerminal ends a session (hangup, then kill) and forgets it, its exit
-	// status included. NOT_FOUND when the shim holds none of that name.
-	EndTerminal(ctx context.Context, in *EndTerminalRequest, opts ...grpc.CallOption) (*EndTerminalResponse, error)
+	// OpenSession starts a kept session in the container's context: the session
+	// belongs to the shim, not to a stream, so it runs on with no client attached
+	// and across a restart of the daemon. The messages and their meaning are the
+	// Runtime service's. In every session request container is an assertion, as in
+	// Exec. For the terminal kind the daemon opens the pty and hands both ends over
+	// (see SIDE CHANNELS).
+	OpenSession(ctx context.Context, in *v1.OpenSessionRequest, opts ...grpc.CallOption) (*v1.OpenSessionResponse, error)
+	// AttachSession joins one client to a session, as Runtime.AttachSession does.
+	// The daemon bridges the two streams.
+	AttachSession(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[v1.AttachSessionRequest, v1.AttachSessionResponse], error)
+	// EndSession ends a session and forgets it, as Runtime.EndSession does. The
+	// shim's sessions are listed in StatusResponse.sessions.
+	EndSession(ctx context.Context, in *v1.EndSessionRequest, opts ...grpc.CallOption) (*v1.EndSessionResponse, error)
 }
 
 type containerShimClient struct {
@@ -188,33 +184,33 @@ func (c *containerShimClient) ReopenLog(ctx context.Context, in *ReopenLogReques
 	return out, nil
 }
 
-func (c *containerShimClient) OpenTerminal(ctx context.Context, in *OpenTerminalRequest, opts ...grpc.CallOption) (*OpenTerminalResponse, error) {
+func (c *containerShimClient) OpenSession(ctx context.Context, in *v1.OpenSessionRequest, opts ...grpc.CallOption) (*v1.OpenSessionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(OpenTerminalResponse)
-	err := c.cc.Invoke(ctx, ContainerShim_OpenTerminal_FullMethodName, in, out, cOpts...)
+	out := new(v1.OpenSessionResponse)
+	err := c.cc.Invoke(ctx, ContainerShim_OpenSession_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *containerShimClient) AttachTerminal(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[AttachTerminalRequest, AttachTerminalResponse], error) {
+func (c *containerShimClient) AttachSession(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[v1.AttachSessionRequest, v1.AttachSessionResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &ContainerShim_ServiceDesc.Streams[2], ContainerShim_AttachTerminal_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &ContainerShim_ServiceDesc.Streams[2], ContainerShim_AttachSession_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[AttachTerminalRequest, AttachTerminalResponse]{ClientStream: stream}
+	x := &grpc.GenericClientStream[v1.AttachSessionRequest, v1.AttachSessionResponse]{ClientStream: stream}
 	return x, nil
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ContainerShim_AttachTerminalClient = grpc.BidiStreamingClient[AttachTerminalRequest, AttachTerminalResponse]
+type ContainerShim_AttachSessionClient = grpc.BidiStreamingClient[v1.AttachSessionRequest, v1.AttachSessionResponse]
 
-func (c *containerShimClient) EndTerminal(ctx context.Context, in *EndTerminalRequest, opts ...grpc.CallOption) (*EndTerminalResponse, error) {
+func (c *containerShimClient) EndSession(ctx context.Context, in *v1.EndSessionRequest, opts ...grpc.CallOption) (*v1.EndSessionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(EndTerminalResponse)
-	err := c.cc.Invoke(ctx, ContainerShim_EndTerminal_FullMethodName, in, out, cOpts...)
+	out := new(v1.EndSessionResponse)
+	err := c.cc.Invoke(ctx, ContainerShim_EndSession_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -256,22 +252,19 @@ type ContainerShimServer interface {
 	// ReopenLog closes and reopens the container's log file at its configured
 	// path, so a rotation by the daemon takes effect without losing output.
 	ReopenLog(context.Context, *ReopenLogRequest) (*ReopenLogResponse, error)
-	// OpenTerminal starts a command on a pty in the container's context and keeps
-	// it: the session belongs to the shim, not to a stream, so it runs on with no
-	// viewer attached and across a restart of the daemon. The daemon opens the pty
-	// and hands both ends over (see SIDE CHANNELS). ALREADY_EXISTS when the shim
-	// holds a session of that name, ended ones included until they expire.
-	OpenTerminal(context.Context, *OpenTerminalRequest) (*OpenTerminalResponse, error)
-	// AttachTerminal joins one viewer to a session. The first request frame MUST be
-	// start and the first response frame is attached; buffered output from the
-	// chosen offset follows, then live output, and exit is the last frame. Ending
-	// the stream detaches the viewer and leaves the session running. Any number of
-	// viewers attach at once; one that falls behind loses output and is told how
-	// much (gap), and never slows the session or another viewer.
-	AttachTerminal(grpc.BidiStreamingServer[AttachTerminalRequest, AttachTerminalResponse]) error
-	// EndTerminal ends a session (hangup, then kill) and forgets it, its exit
-	// status included. NOT_FOUND when the shim holds none of that name.
-	EndTerminal(context.Context, *EndTerminalRequest) (*EndTerminalResponse, error)
+	// OpenSession starts a kept session in the container's context: the session
+	// belongs to the shim, not to a stream, so it runs on with no client attached
+	// and across a restart of the daemon. The messages and their meaning are the
+	// Runtime service's. In every session request container is an assertion, as in
+	// Exec. For the terminal kind the daemon opens the pty and hands both ends over
+	// (see SIDE CHANNELS).
+	OpenSession(context.Context, *v1.OpenSessionRequest) (*v1.OpenSessionResponse, error)
+	// AttachSession joins one client to a session, as Runtime.AttachSession does.
+	// The daemon bridges the two streams.
+	AttachSession(grpc.BidiStreamingServer[v1.AttachSessionRequest, v1.AttachSessionResponse]) error
+	// EndSession ends a session and forgets it, as Runtime.EndSession does. The
+	// shim's sessions are listed in StatusResponse.sessions.
+	EndSession(context.Context, *v1.EndSessionRequest) (*v1.EndSessionResponse, error)
 	mustEmbedUnimplementedContainerShimServer()
 }
 
@@ -297,14 +290,14 @@ func (UnimplementedContainerShimServer) Signal(context.Context, *SignalRequest) 
 func (UnimplementedContainerShimServer) ReopenLog(context.Context, *ReopenLogRequest) (*ReopenLogResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReopenLog not implemented")
 }
-func (UnimplementedContainerShimServer) OpenTerminal(context.Context, *OpenTerminalRequest) (*OpenTerminalResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method OpenTerminal not implemented")
+func (UnimplementedContainerShimServer) OpenSession(context.Context, *v1.OpenSessionRequest) (*v1.OpenSessionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method OpenSession not implemented")
 }
-func (UnimplementedContainerShimServer) AttachTerminal(grpc.BidiStreamingServer[AttachTerminalRequest, AttachTerminalResponse]) error {
-	return status.Error(codes.Unimplemented, "method AttachTerminal not implemented")
+func (UnimplementedContainerShimServer) AttachSession(grpc.BidiStreamingServer[v1.AttachSessionRequest, v1.AttachSessionResponse]) error {
+	return status.Error(codes.Unimplemented, "method AttachSession not implemented")
 }
-func (UnimplementedContainerShimServer) EndTerminal(context.Context, *EndTerminalRequest) (*EndTerminalResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method EndTerminal not implemented")
+func (UnimplementedContainerShimServer) EndSession(context.Context, *v1.EndSessionRequest) (*v1.EndSessionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EndSession not implemented")
 }
 func (UnimplementedContainerShimServer) mustEmbedUnimplementedContainerShimServer() {}
 func (UnimplementedContainerShimServer) testEmbeddedByValue()                       {}
@@ -399,45 +392,45 @@ func _ContainerShim_ReopenLog_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ContainerShim_OpenTerminal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(OpenTerminalRequest)
+func _ContainerShim_OpenSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.OpenSessionRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ContainerShimServer).OpenTerminal(ctx, in)
+		return srv.(ContainerShimServer).OpenSession(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ContainerShim_OpenTerminal_FullMethodName,
+		FullMethod: ContainerShim_OpenSession_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ContainerShimServer).OpenTerminal(ctx, req.(*OpenTerminalRequest))
+		return srv.(ContainerShimServer).OpenSession(ctx, req.(*v1.OpenSessionRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ContainerShim_AttachTerminal_Handler(srv interface{}, stream grpc.ServerStream) error {
-	return srv.(ContainerShimServer).AttachTerminal(&grpc.GenericServerStream[AttachTerminalRequest, AttachTerminalResponse]{ServerStream: stream})
+func _ContainerShim_AttachSession_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(ContainerShimServer).AttachSession(&grpc.GenericServerStream[v1.AttachSessionRequest, v1.AttachSessionResponse]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ContainerShim_AttachTerminalServer = grpc.BidiStreamingServer[AttachTerminalRequest, AttachTerminalResponse]
+type ContainerShim_AttachSessionServer = grpc.BidiStreamingServer[v1.AttachSessionRequest, v1.AttachSessionResponse]
 
-func _ContainerShim_EndTerminal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(EndTerminalRequest)
+func _ContainerShim_EndSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(v1.EndSessionRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ContainerShimServer).EndTerminal(ctx, in)
+		return srv.(ContainerShimServer).EndSession(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ContainerShim_EndTerminal_FullMethodName,
+		FullMethod: ContainerShim_EndSession_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ContainerShimServer).EndTerminal(ctx, req.(*EndTerminalRequest))
+		return srv.(ContainerShimServer).EndSession(ctx, req.(*v1.EndSessionRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -462,12 +455,12 @@ var ContainerShim_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ContainerShim_ReopenLog_Handler,
 		},
 		{
-			MethodName: "OpenTerminal",
-			Handler:    _ContainerShim_OpenTerminal_Handler,
+			MethodName: "OpenSession",
+			Handler:    _ContainerShim_OpenSession_Handler,
 		},
 		{
-			MethodName: "EndTerminal",
-			Handler:    _ContainerShim_EndTerminal_Handler,
+			MethodName: "EndSession",
+			Handler:    _ContainerShim_EndSession_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
@@ -483,8 +476,8 @@ var ContainerShim_ServiceDesc = grpc.ServiceDesc{
 			ServerStreams: true,
 		},
 		{
-			StreamName:    "AttachTerminal",
-			Handler:       _ContainerShim_AttachTerminal_Handler,
+			StreamName:    "AttachSession",
+			Handler:       _ContainerShim_AttachSession_Handler,
 			ServerStreams: true,
 			ClientStreams: true,
 		},

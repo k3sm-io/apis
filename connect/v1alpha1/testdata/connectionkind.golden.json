@@ -1,0 +1,26 @@
+{
+  "kind": "ConnectionKind",
+  "apiVersion": "connect.k3sm.io/v1alpha1",
+  "metadata": {
+    "name": "terminal"
+  },
+  "seats": [
+    {
+      "name": "writer",
+      "capacity": 1
+    }
+  ],
+  "replay": "ByteRing",
+  "streamShape": "Shared",
+  "inputExpiry": "5s",
+  "inputClosable": false,
+  "exitStatus": true,
+  "upstreamRight": {
+    "verb": "create",
+    "resource": "pods",
+    "subresource": "exec"
+  },
+  "channels": [
+    4
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "PodSession",
+  "apiVersion": "connect.k3sm.io/v1alpha1",
+  "metadata": {
+    "name": "web-0.app.copy",
+    "namespace": "default"
+  },
+  "spec": {
+    "kind": "later",
+    "podName": "web-0",
+    "container": "app",
+    "newCommonField": true,
+    "later": {
+      "path": "/data"
+    }
+  }
+}

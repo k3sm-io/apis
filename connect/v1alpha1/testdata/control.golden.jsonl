@@ -1,0 +1,16 @@
+{"type":"attached","sessionUID":"u-1","kind":"terminal","seats":[{"name":"writer","holder":{"subject":{"username":"jane","uid":"u-9"},"attachmentID":"a-1","label":"laptop"}}]}
+{"type":"cursor","offset":4096,"sequence":7}
+{"type":"gap","offset":4096,"nextOffset":8192}
+{"type":"attachments","attachments":[{"subject":{"username":"jane","uid":"u-9"},"attachmentID":"a-1","label":"laptop"},{"attachmentID":"a-2"}]}
+{"type":"ack","sequence":8}
+{"type":"refused","sequence":9,"reason":"SeatHeld"}
+{"type":"refused","sequence":10,"reason":"InputTooOld"}
+{"type":"refused","name":"writer","reason":"Forbidden"}
+{"type":"seat","name":"writer","holder":{"subject":{"username":"jane","uid":"u-9"},"attachmentID":"a-1","label":"laptop"}}
+{"type":"seat","name":"writer"}
+{"type":"takeSeat","name":"writer"}
+{"type":"releaseSeat","name":"writer"}
+{"type":"closeInput"}
+{"type":"presence"}
+{"type":"exit","exit":{"code":1,"finishedAt":null},"endReason":"CommandExited"}
+{"type":"size","size":{"Width":120,"Height":40}}
