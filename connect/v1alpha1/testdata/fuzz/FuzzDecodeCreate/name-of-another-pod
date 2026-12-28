@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"metadata\":{\"name\":\"web-1.app.shell\"},\"spec\":{\"kind\":\"terminal\",\"podName\":\"web-0\",\"container\":\"app\",\"terminal\":{\"command\":[\"sh\"]}}}")

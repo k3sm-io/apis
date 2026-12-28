@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"spec\":{\"kind\":\"later\",\"new\":1,\"later\":{\"path\":\"/data\"}}}")

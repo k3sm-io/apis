@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"apiVersion\":\"connect.k3sm.io/v1alpha1\",\"kind\":\"PodSession\",\"metadata\":{\"name\":\"web-0.app.shell\",\"namespace\":\"default\"},\"spec\":{\"kind\":\"terminal\",\"podName\":\"web-0\",\"container\":\"app\",\"idleTTL\":\"1h0m0s\",\"presenceRequired\":true,\"replayBytes\":1048576,\"terminal\":{\"command\":[\"/bin/sh\",\"-l\"],\"columns\":80,\"rows\":24}}}")
