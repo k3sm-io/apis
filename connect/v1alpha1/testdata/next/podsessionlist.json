@@ -1,0 +1,55 @@
+{
+  "kind": "PodSessionList",
+  "apiVersion": "connect.k3sm.io/v1alpha1",
+  "metadata": {},
+  "items": [
+    {
+      "metadata": {
+        "name": "web-0.app.copy",
+        "namespace": "default"
+      },
+      "spec": {
+        "kind": "later",
+        "podName": "web-0",
+        "container": "app",
+        "newCommonField": true,
+        "later": {
+          "path": "/data"
+        }
+      },
+      "status": {
+        "phase": "Paused",
+        "attachments": 1,
+        "newCounter": 7,
+        "later": {
+          "offset": 12
+        }
+      }
+    },
+    {
+      "metadata": {
+        "name": "web-0.app.shell",
+        "namespace": "default"
+      },
+      "spec": {
+        "kind": "terminal",
+        "podName": "web-0",
+        "container": "app",
+        "terminal": {
+          "command": [
+            "sh"
+          ],
+          "newKindField": "x"
+        }
+      },
+      "status": {
+        "phase": "Running",
+        "attachments": 0,
+        "terminal": {
+          "columns": 80,
+          "rows": 24
+        }
+      }
+    }
+  ]
+}

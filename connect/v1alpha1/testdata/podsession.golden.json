@@ -1,0 +1,60 @@
+{
+  "kind": "PodSession",
+  "apiVersion": "connect.k3sm.io/v1alpha1",
+  "metadata": {
+    "name": "web-0.app.shell",
+    "namespace": "default",
+    "uid": "u-1",
+    "creationTimestamp": "2026-12-22T12:00:00Z"
+  },
+  "spec": {
+    "kind": "terminal",
+    "podName": "web-0",
+    "container": "app",
+    "idleTTL": "1h0m0s",
+    "presenceRequired": true,
+    "replayBytes": 1048576,
+    "terminal": {
+      "command": [
+        "/bin/sh",
+        "-l"
+      ],
+      "columns": 80,
+      "rows": 24
+    }
+  },
+  "status": {
+    "phase": "Ended",
+    "nodeName": "node-1",
+    "openedBy": {
+      "username": "jane",
+      "uid": "u-9"
+    },
+    "attachments": 2,
+    "seats": [
+      {
+        "name": "writer",
+        "holder": {
+          "subject": "jane",
+          "attachmentID": "a-1",
+          "label": "laptop"
+        }
+      }
+    ],
+    "exit": {
+      "code": 130,
+      "finishedAt": "2026-12-22T12:00:00Z"
+    },
+    "endReason": "CommandExited",
+    "lastAttachedAt": "2026-12-22T12:00:00Z",
+    "replayBytesHeld": 4900,
+    "bytesDropped": 100,
+    "gaps": 3,
+    "framesRefused": 4,
+    "framesUnknown": 5,
+    "terminal": {
+      "columns": 120,
+      "rows": 40
+    }
+  }
+}

@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package terminalv1alpha1
+package connectv1alpha1
 
 import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -22,11 +22,11 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
 
-// GroupName is the API group of TerminalSession.
-const GroupName = "terminal.k3sm.io"
+// GroupName is the API group of PodSession and ConnectionKind.
+const GroupName = "connect.k3sm.io"
 
 // SchemeGroupVersion is the GroupVersion the types register under
-// (terminal.k3sm.io/v1alpha1).
+// (connect.k3sm.io/v1alpha1).
 var SchemeGroupVersion = schema.GroupVersion{Group: GroupName, Version: "v1alpha1"}
 
 // SchemeBuilder collects the functions that register the types into a
@@ -36,7 +36,7 @@ var (
 	AddToScheme   = SchemeBuilder.AddToScheme
 )
 
-// Resource maps a resource name to its GroupResource within terminal.k3sm.io,
+// Resource maps a resource name to its GroupResource within connect.k3sm.io,
 // for building REST paths and status errors.
 func Resource(resource string) schema.GroupResource {
 	return SchemeGroupVersion.WithResource(resource).GroupResource()
@@ -44,8 +44,9 @@ func Resource(resource string) schema.GroupResource {
 
 func addKnownTypes(s *runtime.Scheme) error {
 	s.AddKnownTypes(SchemeGroupVersion,
-		&TerminalSession{}, &TerminalSessionList{},
-		&TerminalAttachOptions{},
+		&PodSession{}, &PodSessionList{},
+		&PodSessionAttachOptions{},
+		&ConnectionKind{}, &ConnectionKindList{},
 	)
 	metav1.AddToGroupVersion(s, SchemeGroupVersion)
 	return nil
