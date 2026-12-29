@@ -25,32 +25,24 @@ import (
 	"strings"
 	"unicode"
 
-	"k8s.io/apimachinery/pkg/util/validation"
+	"k3sm.io/apis/connect/wire"
 )
 
-// MaxSessionNameLength is the longest metadata.name of a PodSession.
-const MaxSessionNameLength = validation.DNS1123SubdomainMaxLength
-
-var (
-	// ErrKindNotSupported reports a spec.kind this version does not know. A
-	// server answers it with ReasonKindNotSupported.
-	ErrKindNotSupported = errors.New("connect: kind not supported")
-	// ErrInvalidSession reports a PodSession that does not follow the API. A
-	// server answers it as invalid.
-	ErrInvalidSession = errors.New("connect: invalid pod session")
-)
+// ErrKindNotSupported reports a spec.kind this version does not know. A server
+// answers it with wire.ReasonKindNotSupported.
+var ErrKindNotSupported = errors.New("connect: kind not supported")
 
 // DecodeCreate decodes the JSON of a PodSession to be created. It reads spec.kind
 // first, so a kind this version does not know is ErrKindNotSupported whatever
-// other fields the spec holds. For a known kind it is ErrInvalidSession when:
+// other fields the spec holds. For a known kind it is wire.ErrInvalidSession when:
 //
 //   - the object or its spec names a field twice, in any mix of upper and lower
 //     case;
 //   - the spec has a field this version does not know;
 //   - the member of the spec that matches spec.kind is unset, or another is set;
-//   - metadata.name is set and is not what SessionName makes of the spec's pod and
-//     container and a session name. An empty name is left for the server;
-//   - the terminal's command is over its limits (CheckCommand).
+//   - metadata.name is set and is not what wire.SessionName makes of the spec's
+//     pod and container and a session name. An empty name is left for the server;
+//   - the terminal's command is over its limits (wire.CheckCommand).
 //
 // It does not check the values of the other fields. The status of the result is
 // empty whatever the client sent: only a server writes it.
@@ -60,24 +52,24 @@ var (
 func DecodeCreate(data []byte) (*PodSession, error) {
 	top, err := objectFields(data)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrInvalidSession, err)
+		return nil, fmt.Errorf("%w: %w", wire.ErrInvalidSession, err)
 	}
 	rawSpec := top.get("spec")
 	if rawSpec == nil {
-		return nil, fmt.Errorf("%w: spec is required", ErrInvalidSession)
+		return nil, fmt.Errorf("%w: spec is required", wire.ErrInvalidSession)
 	}
 	spec, err := objectFields(rawSpec)
 	if err != nil {
-		return nil, fmt.Errorf("%w: spec: %w", ErrInvalidSession, err)
+		return nil, fmt.Errorf("%w: spec: %w", wire.ErrInvalidSession, err)
 	}
 	var kind string
 	if err := spec.decode("kind", &kind); err != nil {
-		return nil, fmt.Errorf("%w: spec: %w", ErrInvalidSession, err)
+		return nil, fmt.Errorf("%w: spec: %w", wire.ErrInvalidSession, err)
 	}
 	if kind == "" {
-		return nil, fmt.Errorf("%w: spec.kind is required", ErrInvalidSession)
+		return nil, fmt.Errorf("%w: spec.kind is required", wire.ErrInvalidSession)
 	}
-	if _, ok := LookupKind(kind); !ok {
+	if _, ok := wire.FindKind(kind); !ok {
 		return nil, fmt.Errorf("%w: %q", ErrKindNotSupported, kind)
 	}
 
@@ -86,65 +78,49 @@ func DecodeCreate(data []byte) (*PodSession, error) {
 	dec := json.NewDecoder(bytes.NewReader(rawSpec))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&s.Spec); err != nil {
-		return nil, fmt.Errorf("%w: spec: %w", ErrInvalidSession, err)
+		return nil, fmt.Errorf("%w: spec: %w", wire.ErrInvalidSession, err)
 	}
 	if err := errors.Join(
 		top.decode("apiVersion", &s.APIVersion),
 		top.decode("kind", &s.Kind),
 		top.decode("metadata", &s.ObjectMeta),
 	); err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrInvalidSession, err)
+		return nil, fmt.Errorf("%w: %w", wire.ErrInvalidSession, err)
 	}
 	if err := checkMembers(s.Spec.Kind, s.Spec.members()); err != nil {
 		return nil, err
 	}
 	if s.Spec.Terminal != nil {
-		if err := CheckCommand(s.Spec.Terminal.Command); err != nil {
+		if err := wire.CheckCommand(s.Spec.Terminal.Command); err != nil {
 			return nil, err
 		}
 	}
 	if s.Name != "" {
-		pod, container, _, err := ParseSessionName(s.Name)
+		pod, container, _, err := wire.ParseSessionName(s.Name)
 		if err != nil {
 			return nil, err
 		}
 		if pod != s.Spec.PodName || container != s.Spec.Container {
-			return nil, fmt.Errorf("%w: name %q is not of pod %q and container %q", ErrInvalidSession, s.Name, s.Spec.PodName, s.Spec.Container)
+			return nil, fmt.Errorf("%w: name %q is not of pod %q and container %q", wire.ErrInvalidSession, s.Name, s.Spec.PodName, s.Spec.Container)
 		}
 	}
 	return s, nil
 }
 
-// CheckCommand returns ErrInvalidSession when a TerminalSpec.Command is over
-// MaxCommandArgs or MaxCommandBytes. The error does not quote the command.
-func CheckCommand(command []string) error {
-	if len(command) > MaxCommandArgs {
-		return fmt.Errorf("%w: command of %d elements, the most is %d", ErrInvalidSession, len(command), MaxCommandArgs)
-	}
-	n := 0
-	for _, arg := range command {
-		n += len(arg)
-	}
-	if n > MaxCommandBytes {
-		return fmt.Errorf("%w: command of %d bytes, the most is %d", ErrInvalidSession, n, MaxCommandBytes)
-	}
-	return nil
-}
-
 // members returns, for each kind, whether the spec's member of that kind is set.
 func (in *PodSessionSpec) members() map[string]bool {
-	return map[string]bool{KindTerminal: in.Terminal != nil}
+	return map[string]bool{wire.KindTerminal: in.Terminal != nil}
 }
 
-// checkMembers returns ErrInvalidSession unless the member of kind is set and no
+// checkMembers returns wire.ErrInvalidSession unless the member of kind is set and no
 // other is.
 func checkMembers(kind string, members map[string]bool) error {
 	if !members[kind] {
-		return fmt.Errorf("%w: spec.%s is required for its kind", ErrInvalidSession, kind)
+		return fmt.Errorf("%w: spec.%s is required for its kind", wire.ErrInvalidSession, kind)
 	}
 	for name, set := range members {
 		if set && name != kind {
-			return fmt.Errorf("%w: spec.%s is set and the kind is %s", ErrInvalidSession, name, kind)
+			return fmt.Errorf("%w: spec.%s is set and the kind is %s", wire.ErrInvalidSession, name, kind)
 		}
 	}
 	return nil
@@ -236,49 +212,4 @@ func (f fields) decode(name string, v any) error {
 		return fmt.Errorf("%s: %w", name, err)
 	}
 	return nil
-}
-
-// SessionName returns the metadata.name of a session: its pod, its container and
-// its name within the container, joined with dots. It is ErrInvalidSession when
-// the container or the session is not a DNS label, the pod is not a DNS
-// subdomain, or the whole is longer than MaxSessionNameLength.
-func SessionName(podName, container, session string) (string, error) {
-	for _, l := range []struct{ what, value string }{{"container", container}, {"session", session}} {
-		if msgs := validation.IsDNS1123Label(l.value); len(msgs) > 0 {
-			return "", fmt.Errorf("%w: %s name %q: %s", ErrInvalidSession, l.what, l.value, msgs[0])
-		}
-	}
-	if msgs := validation.IsDNS1123Subdomain(podName); len(msgs) > 0 {
-		return "", fmt.Errorf("%w: pod name %q: %s", ErrInvalidSession, podName, msgs[0])
-	}
-	name := podName + "." + container + "." + session
-	if len(name) > MaxSessionNameLength {
-		return "", fmt.Errorf("%w: name of %d characters, the most is %d", ErrInvalidSession, len(name), MaxSessionNameLength)
-	}
-	return name, nil
-}
-
-// ParseSessionName splits the metadata.name of a session into what SessionName
-// joined. A pod's name may hold dots, so it reads from the right.
-func ParseSessionName(name string) (podName, container, session string, err error) {
-	rest, session, ok := cutLast(name)
-	if ok {
-		podName, container, ok = cutLast(rest)
-	}
-	if !ok {
-		return "", "", "", fmt.Errorf("%w: name %q is not <pod>.<container>.<session>", ErrInvalidSession, name)
-	}
-	if _, err := SessionName(podName, container, session); err != nil {
-		return "", "", "", err
-	}
-	return podName, container, session, nil
-}
-
-// cutLast cuts s around its last dot.
-func cutLast(s string) (before, after string, found bool) {
-	i := strings.LastIndexByte(s, '.')
-	if i < 0 {
-		return s, "", false
-	}
-	return s[:i], s[i+1:], true
 }
