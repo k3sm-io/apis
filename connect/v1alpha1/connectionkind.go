@@ -19,14 +19,9 @@ package connectv1alpha1
 import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+
+	"k3sm.io/apis/connect/wire"
 )
-
-// KindTerminal is the PodSessionSpec.Kind of a command on a terminal.
-const KindTerminal = "terminal"
-
-// SeatWriter is the terminal kind's one seat: its holder types, and its size is
-// the terminal's.
-const SeatWriter = "writer"
 
 // ConnectionKind describes one kind of session. Its metadata.name is the kind's
 // name, the value of PodSessionSpec.Kind. It is cluster scoped and read only.
@@ -35,20 +30,20 @@ type ConnectionKind struct {
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 
 	// Seats are the seats of a session of this kind.
-	Seats []KindSeat `json:"seats,omitempty"`
+	Seats []wire.KindSeat `json:"seats,omitempty"`
 
 	// Replay is what a client that attaches later gets of earlier output.
-	Replay ReplayMode `json:"replay"`
+	Replay wire.ReplayMode `json:"replay"`
 
 	// StreamShape says whether attachments share one stream.
-	StreamShape StreamShape `json:"streamShape"`
+	StreamShape wire.StreamShape `json:"streamShape"`
 
 	// InputExpiry is the age at which input is refused. Unset means that data is
 	// never dropped for its age.
 	InputExpiry *metav1.Duration `json:"inputExpiry,omitempty"`
 
 	// InputClosable is whether an attachment may end its input while output goes
-	// on (ControlCloseInput).
+	// on (wire.ControlCloseInput).
 	InputClosable bool `json:"inputClosable"`
 
 	// ExitStatus is whether a session of this kind ends with an exit status.
@@ -56,46 +51,10 @@ type ConnectionKind struct {
 
 	// UpstreamRight is the Kubernetes right on the target pod that allows the
 	// same thing. It is required beside this group's own rights.
-	UpstreamRight UpstreamRight `json:"upstreamRight"`
+	UpstreamRight wire.UpstreamRight `json:"upstreamRight"`
 
 	// Channels are the stream channels this kind owns.
 	Channels []int32 `json:"channels,omitempty"`
-}
-
-// KindSeat is a seat that a kind declares.
-type KindSeat struct {
-	// Name is the seat's name.
-	Name string `json:"name"`
-	// Capacity is how many attachments hold it at once.
-	Capacity int32 `json:"capacity"`
-}
-
-// ReplayMode is how a kind replays output. The set is open.
-type ReplayMode string
-
-const (
-	// ReplayNone replays nothing.
-	ReplayNone ReplayMode = "None"
-	// ReplayByteRing replays the last output kept, addressed by byte offset, and
-	// states what is missing as a gap.
-	ReplayByteRing ReplayMode = "ByteRing"
-)
-
-// StreamShape is how the attachments of one session relate. The set is open.
-type StreamShape string
-
-const (
-	// StreamShared means that every attachment sees one stream.
-	StreamShared StreamShape = "Shared"
-	// StreamPerAttachment means that each attachment is a stream of its own.
-	StreamPerAttachment StreamShape = "PerAttachment"
-)
-
-// UpstreamRight is a right on a resource of the core API group.
-type UpstreamRight struct {
-	Verb        string `json:"verb"`
-	Resource    string `json:"resource"`
-	Subresource string `json:"subresource,omitempty"`
 }
 
 // ConnectionKindList is a list of ConnectionKind.
@@ -106,51 +65,47 @@ type ConnectionKindList struct {
 	Items []ConnectionKind `json:"items"`
 }
 
-// kindTable is every kind this version knows. A new kind is a new row; a row's
-// properties do not change once released.
-var kindTable = []ConnectionKind{
-	{
-		TypeMeta:      metav1.TypeMeta{APIVersion: GroupName + "/v1alpha1", Kind: "ConnectionKind"},
-		ObjectMeta:    metav1.ObjectMeta{Name: KindTerminal},
-		Seats:         []KindSeat{{Name: SeatWriter, Capacity: 1}},
-		Replay:        ReplayByteRing,
-		StreamShape:   StreamShared,
-		InputExpiry:   &metav1.Duration{Duration: TerminalInputExpiry},
-		InputClosable: false,
-		ExitStatus:    true,
-		UpstreamRight: UpstreamRight{Verb: "create", Resource: "pods", Subresource: "exec"},
-		Channels:      []int32{int32(ChannelResize)},
-	},
-}
-
-// ConnectionKinds returns every kind this version knows. The caller owns the
-// result.
+// ConnectionKinds returns every kind this version knows, built from wire.Kinds.
+// The caller owns the result.
 func ConnectionKinds() []ConnectionKind {
-	l := ConnectionKindList{Items: kindTable}
-	return l.DeepCopy().Items
+	kinds := wire.Kinds()
+	out := make([]ConnectionKind, len(kinds))
+	for i, k := range kinds {
+		out[i] = connectionKind(k)
+	}
+	return out
 }
 
 // LookupKind returns the kind of that name, and false when this version does not
 // know it. The caller owns the result.
 func LookupKind(name string) (*ConnectionKind, bool) {
-	for i := range kindTable {
-		if kindTable[i].Name == name {
-			return kindTable[i].DeepCopy(), true
-		}
+	k, ok := wire.FindKind(name)
+	if !ok {
+		return nil, false
 	}
-	return nil, false
+	out := connectionKind(k)
+	return &out, true
 }
 
-// channelKind returns the name of the kind that owns ch, or "" when none does.
-func channelKind(ch Channel) string {
-	for i := range kindTable {
-		for _, c := range kindTable[i].Channels {
-			if c == int32(ch) {
-				return kindTable[i].Name
-			}
-		}
+// connectionKind returns k as an object. It shares k's seats.
+func connectionKind(k wire.Kind) ConnectionKind {
+	out := ConnectionKind{
+		TypeMeta:      metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "ConnectionKind"},
+		ObjectMeta:    metav1.ObjectMeta{Name: k.Name},
+		Seats:         k.Seats,
+		Replay:        k.Replay,
+		StreamShape:   k.StreamShape,
+		InputClosable: k.InputClosable,
+		ExitStatus:    k.ExitStatus,
+		UpstreamRight: k.UpstreamRight,
 	}
-	return ""
+	if k.InputExpiry != 0 {
+		out.InputExpiry = &metav1.Duration{Duration: k.InputExpiry}
+	}
+	for _, c := range k.Channels {
+		out.Channels = append(out.Channels, int32(c))
+	}
+	return out
 }
 
 // DeepCopyInto copies the receiver into out.
@@ -158,7 +113,7 @@ func (in *ConnectionKind) DeepCopyInto(out *ConnectionKind) {
 	*out = *in
 	in.ObjectMeta.DeepCopyInto(&out.ObjectMeta)
 	if in.Seats != nil {
-		out.Seats = append([]KindSeat{}, in.Seats...)
+		out.Seats = append([]wire.KindSeat{}, in.Seats...)
 	}
 	if in.InputExpiry != nil {
 		v := *in.InputExpiry

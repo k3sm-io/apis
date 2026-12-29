@@ -14,7 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-package connectv1alpha1
+package wire
 
 import (
 	"errors"
@@ -118,6 +118,22 @@ func CheckAttachment(attachmentID, label string) error {
 				return fmt.Errorf("%w: %s holds byte %#02x, which is not printable ASCII", ErrInvalidAttachment, f.what, c)
 			}
 		}
+	}
+	return nil
+}
+
+// CheckCommand returns ErrInvalidSession when a terminal's command is over
+// MaxCommandArgs or MaxCommandBytes. The error does not quote the command.
+func CheckCommand(command []string) error {
+	if len(command) > MaxCommandArgs {
+		return fmt.Errorf("%w: command of %d elements, the most is %d", ErrInvalidSession, len(command), MaxCommandArgs)
+	}
+	n := 0
+	for _, arg := range command {
+		n += len(arg)
+	}
+	if n > MaxCommandBytes {
+		return fmt.Errorf("%w: command of %d bytes, the most is %d", ErrInvalidSession, n, MaxCommandBytes)
 	}
 	return nil
 }
