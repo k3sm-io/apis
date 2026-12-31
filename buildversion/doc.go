@@ -48,11 +48,16 @@ limitations under the License.
 // 8 dot-separated identifiers after X.Y.Z, 4 digits for N, 9 digits for any
 // other number, ASCII only.
 //
-// This package does not order versions. A class says what a string is; whether
-// to accept it is the caller's policy. A caller decides from Class, with a list
-// of the classes it allows, and never from Tier, from the other fields or from a
-// nil error. A caller that sees ClassUnknown never compares the version, whatever
-// its other fields hold.
+// Relate says whether one version is older than, the same as or newer than
+// another. Only versions of one kind have an order: releases and cut candidates
+// together, and roll, full and test builds each among themselves. Every other
+// pair is NotComparable, the zero value of Relation. The order of roll, full and
+// test builds is for display only.
+//
+// A class says what a string is; whether to accept it is the caller's policy. A
+// caller decides from Class, with a list of the classes it allows, and never from
+// Tier, from the other fields or from a nil error. A caller that sees
+// ClassUnknown never compares the version, whatever its other fields hold.
 //
 // Corpus is the table of cases every reader of the grammar is held to,
 // whatever language it is written in. It cannot show that a reader has the

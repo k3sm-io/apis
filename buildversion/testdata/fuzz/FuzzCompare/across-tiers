@@ -1,0 +1,4 @@
+go test fuzz v1
+string("0.3.2-rc.0.57+2eda966a1b2c")
+string("0.3.2-full.57+2eda966a1b2c")
+string("0.3.2-test.57+2eda966a1b2c")
