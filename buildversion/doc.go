@@ -1,0 +1,52 @@
+/*
+Copyright The k3sm Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+// Package buildversion is the grammar of a k3sm build version: which build tier a
+// version string names, and whether the string is a form k3sm writes at all.
+//
+// The forms, each with an optional leading "v":
+//
+//	X.Y.Z            a release
+//	X.Y.Z-rc.N       a cut release candidate, N from 1
+//	X.Y.Z-rc.0.C     an rc build that was never cut (a roll build)
+//	X.Y.Z-full.C     a build of the full build tier
+//	X.Y.Z-test.C     a build of the test build tier
+//
+// C counts builds. The last three may carry a tail naming the source commit,
+// "+" and exactly 12 lowercase hex digits, and after it ".dirty" when the tree
+// was modified. A node reports its version with that "+" written as ".", because
+// a kubelet version already holds one "+". Both spellings parse to the same
+// Version. The commit is read by its position, so one made only of digits, or
+// one that starts with a zero, is still a commit.
+//
+// X.Y.Z-rc.0 has a class of its own, ClassCandidateZero. It is never cut, and a
+// gate must not accept it.
+//
+// Every other string is ClassUnknown, and Parse says why with one of the
+// package's sentinel errors. That includes the development, snapshot and Go
+// pseudo-version forms of older builds, and any string over a limit: 128 bytes,
+// 8 dot-separated identifiers after X.Y.Z, 4 digits for N, 9 digits for any
+// other number, ASCII only.
+//
+// This package does not order versions. A class says what a string is; whether
+// to accept it is the caller's policy, and a caller that needs a clean build
+// checks Version.Dirty as well as the class.
+//
+// Corpus is the table of cases every reader of the grammar is held to,
+// whatever language it is written in.
+//
+// The package imports only the standard library.
+package buildversion
