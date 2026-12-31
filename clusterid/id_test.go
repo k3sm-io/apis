@@ -17,71 +17,80 @@ limitations under the License.
 package clusterid
 
 import (
-	"bytes"
 	"errors"
-	"io"
 	"strings"
 	"testing"
 )
 
-// sequentialID is the ID of the bytes 0 to 15.
-const sequentialID = "aaaqeayeaudaocajbifqydiob4"
+// testID is a valid ID, of the UUID version the API server generates.
+const testID = "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+
+// validIDs has UUIDs of several versions and variants.
+var validIDs = []struct {
+	name string
+	in   string
+}{
+	{"version 1", "6ba7b810-9dad-11d1-80b4-00c04fd430c8"},
+	{"version 3", "6fa459ea-ee8a-3ca4-894e-db77e160355e"},
+	{"version 4", testID},
+	{"version 5", "886313e1-3b8a-5372-9b90-0c9aee199e5d"},
+	{"version 7", "017f22e2-79b0-7cc3-98c4-dc0c0c07398f"},
+	{"no version, another variant", "00000000-0000-0000-c000-000000000046"},
+	{"only the last bit set", "00000000-0000-0000-0000-000000000001"},
+	{"all bits set", "ffffffff-ffff-ffff-ffff-ffffffffffff"},
+}
 
 func TestClusterIDRoundTripAndValidation(t *testing.T) {
-	t.Run("minted IDs round-trip", func(t *testing.T) {
-		const mints = 2000
-		seen := make(map[ID]bool, mints)
-		for range mints {
-			id, err := New()
-			if err != nil {
-				t.Fatalf("New: %v", err)
+	for _, tc := range validIDs {
+		t.Run("accepts "+tc.name, func(t *testing.T) {
+			id, err := Parse(tc.in)
+			if err != nil || id.String() != tc.in {
+				t.Fatalf("Parse(%q) = %q, %v", tc.in, id, err)
 			}
-			if len(id) != 26 || strings.Trim(string(id), "abcdefghijklmnopqrstuvwxyz234567") != "" {
-				t.Fatalf("New minted %q, want 26 characters of [a-z2-7]", id)
-			}
-			got, err := Parse(id.String())
-			if err != nil || got != id {
-				t.Fatalf("Parse(%q) = %q, %v", id, got, err)
+			if again, err := Parse(id.String()); err != nil || again != id {
+				t.Errorf("Parse(%q) a second time = %q, %v", id, again, err)
 			}
 			if err := id.Validate(); err != nil {
-				t.Fatalf("Validate(%q): %v", id, err)
+				t.Errorf("Validate(%q): %v", id, err)
 			}
-			if seen[id] {
-				t.Fatalf("New minted %q twice", id)
+			if got, err := FromNamespaceUID(tc.in); err != nil || got != id {
+				t.Errorf("FromNamespaceUID(%q) = %q, %v, want %q", tc.in, got, err, id)
 			}
-			seen[id] = true
-		}
-	})
+		})
+	}
 
-	head := sequentialID[:25]
 	invalid := []struct {
 		name string
 		in   string
 	}{
 		{"empty", ""},
-		{"25 characters", head},
-		{"27 characters", sequentialID + "a"},
-		{"all upper case", strings.ToUpper(sequentialID)},
-		{"one upper case letter", "A" + sequentialID[1:]},
-		{"padded to a base32 block", sequentialID + "======"},
-		{"padding inside the length", head + "="},
-		{"digit 0", "0" + sequentialID[1:]},
-		{"digit 1", "1" + sequentialID[1:]},
-		{"digit 8", "8" + sequentialID[1:]},
-		{"digit 9", "9" + sequentialID[1:]},
-		{"hyphen", "a-" + sequentialID[2:]},
-		{"NUL", "a\x00" + sequentialID[2:]},
-		{"line break inside the length", "a\n" + sequentialID[2:]},
-		{"line break beyond the length", "a\n" + sequentialID[1:]},
-		{"two-byte letter, 26 bytes", "\u00e9" + sequentialID[2:]},
-		{"invalid UTF-8", "\xff" + sequentialID[1:]},
-		{"non-canonical last character", head + "5"},
-		{"all bits zero", strings.Repeat("a", 26)},
-		{"leading space", " " + sequentialID},
-		{"trailing space", sequentialID + " "},
-		{"trailing line break", sequentialID + "\n"},
-		{"leading space inside the length", " " + sequentialID[1:]},
-		{"trailing space inside the length", head + " "},
+		{"35 characters", testID[:35]},
+		{"37 characters", testID + "0"},
+		{"all upper case", strings.ToUpper(testID)},
+		{"one upper case letter", "F" + testID[1:]},
+		{"no hyphens", strings.ReplaceAll(testID, "-", "")},
+		{"digit for the first hyphen", "f47ac10b058cc-4372-a567-0e02b2c3d479"},
+		{"digit for the last hyphen", "f47ac10b-58cc-4372-a56700e02b2c3d479"},
+		{"first hyphen one early", "f47ac10-b58cc-4372-a567-0e02b2c3d479"},
+		{"last hyphen one late", "f47ac10b-58cc-4372-a5670-e02b2c3d479"},
+		{"hyphen for the last digit", testID[:35] + "-"},
+		{"underscores for hyphens", strings.ReplaceAll(testID, "-", "_")},
+		{"letter g", "g" + testID[1:]},
+		{"letter g at the end", testID[:35] + "g"},
+		{"NUL", "\x00" + testID[1:]},
+		{"two-byte letter, 36 bytes", "\u00e9" + testID[2:]},
+		{"invalid UTF-8", "\xff" + testID[1:]},
+		{"braces", "{" + testID + "}"},
+		{"braces inside the length", "{" + testID[1:35] + "}"},
+		{"urn prefix", "urn:uuid:" + testID},
+		{"urn prefix inside the length", "urn:uuid:" + testID[9:]},
+		{"leading space", " " + testID},
+		{"trailing space", testID + " "},
+		{"trailing line break", testID + "\n"},
+		{"leading space inside the length", " " + testID[1:]},
+		{"trailing space inside the length", testID[:35] + " "},
+		{"nil UUID", "00000000-0000-0000-0000-000000000000"},
+		{"26 characters of base32", "aaaqeayeaudaocajbifqydiob4"},
 	}
 	for _, tc := range invalid {
 		t.Run("refuses "+tc.name, func(t *testing.T) {
@@ -89,73 +98,12 @@ func TestClusterIDRoundTripAndValidation(t *testing.T) {
 			if !errors.Is(err, ErrInvalidID) || got != "" {
 				t.Errorf("Parse(%q) = %q, %v, want ErrInvalidID", tc.in, got, err)
 			}
+			got, err = FromNamespaceUID(tc.in)
+			if !errors.Is(err, ErrInvalidID) || got != "" {
+				t.Errorf("FromNamespaceUID(%q) = %q, %v, want ErrInvalidID", tc.in, got, err)
+			}
 			if err := ID(tc.in).Validate(); !errors.Is(err, ErrInvalidID) {
 				t.Errorf("Validate(%q) = %v, want ErrInvalidID", tc.in, err)
-			}
-		})
-	}
-}
-
-// TestIDLastCharacter tries the whole alphabet as the last character. Its low two
-// bits encode nothing, so one character in four is canonical.
-func TestIDLastCharacter(t *testing.T) {
-	const canonical = "aeimquy4"
-	for _, c := range "abcdefghijklmnopqrstuvwxyz234567" {
-		s := sequentialID[:25] + string(c)
-		_, err := Parse(s)
-		if strings.ContainsRune(canonical, c) {
-			if err != nil {
-				t.Errorf("Parse(%q): %v", s, err)
-			}
-		} else if !errors.Is(err, ErrInvalidID) {
-			t.Errorf("Parse(%q) = %v, want ErrInvalidID", s, err)
-		}
-	}
-}
-
-func TestEncodeID(t *testing.T) {
-	var sequential, ones [16]byte
-	for i := range 16 {
-		sequential[i] = byte(i)
-		ones[i] = 0xff
-	}
-	tests := []struct {
-		name string
-		in   [16]byte
-		want ID
-	}{
-		{"zeros", [16]byte{}, ID(strings.Repeat("a", 26))},
-		{"ones", ones, ID(strings.Repeat("7", 25) + "4")},
-		{"sequential", sequential, sequentialID},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got := encodeID(tc.in)
-			if got != tc.want {
-				t.Errorf("encodeID = %q, want %q", got, tc.want)
-			}
-		})
-	}
-}
-
-func TestMint(t *testing.T) {
-	tests := []struct {
-		name    string
-		in      []byte
-		want    ID
-		wantErr error
-	}{
-		{"sequential bytes", []byte("\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f"), sequentialID, nil},
-		{"only the last bit set", append(make([]byte, 15), 1), ID(strings.Repeat("a", 25) + "e"), nil},
-		{"all bits zero", make([]byte, 16), "", ErrInvalidID},
-		{"a source that ends early", make([]byte, 15), "", io.ErrUnexpectedEOF},
-		{"an empty source", nil, "", io.EOF},
-	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			got, err := mint(bytes.NewReader(tc.in))
-			if got != tc.want || !errors.Is(err, tc.wantErr) {
-				t.Errorf("mint = %q, %v, want %q, %v", got, err, tc.want, tc.wantErr)
 			}
 		})
 	}

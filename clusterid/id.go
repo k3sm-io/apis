@@ -17,29 +17,16 @@ limitations under the License.
 package clusterid
 
 import (
-	"crypto/rand"
-	"encoding/base32"
 	"errors"
 	"fmt"
-	"io"
-	"strings"
 )
 
 const (
-	idBytes  = 16 // 128 bits
-	idLength = 26 // 25 characters of 5 bits and one of 3
+	// idLength is 32 hexadecimal digits and 4 hyphens.
+	idLength = 36
 
-	// idAlphabet is the RFC 4648 base32 alphabet in lower case. The index of a
-	// character is its value.
-	idAlphabet = "abcdefghijklmnopqrstuvwxyz234567"
-
-	// idUnusedBits masks the low bits of the last character that encode nothing.
-	idUnusedBits = 0b11
-
-	// zeroID is the ID of 128 zero bits. It has the form of an ID, but it is what a
-	// broken source of randomness yields, and every cluster that mints from such a
-	// source would get it. It is therefore not valid.
-	zeroID ID = "aaaaaaaaaaaaaaaaaaaaaaaaaa"
+	// nilID is the nil UUID. It has the form of an ID, but it identifies nothing.
+	nilID ID = "00000000-0000-0000-0000-000000000000"
 
 	// maxEchoBytes is how much of an invalid input an error repeats.
 	maxEchoBytes = 80
@@ -48,40 +35,22 @@ const (
 // ErrInvalidID reports a string that is not a cluster ID. Compare with errors.Is.
 var ErrInvalidID = errors.New("invalid cluster id")
 
-var idEncoding = base32.NewEncoding(idAlphabet).WithPadding(base32.NoPadding)
-
-// ID is a cluster ID: 128 random bits as 26 characters of [a-z2-7]. The zero value
-// is not a valid ID, and neither is the ID of 128 zero bits.
+// ID is a cluster ID: the UID of the cluster's kube-system namespace, a UUID in
+// canonical lowercase form. The zero value is not a valid ID, and neither is the nil
+// UUID.
 type ID string
 
-// New mints an ID from crypto/rand. It never returns the ID of 128 zero bits, which
-// is the value a broken source of randomness yields: it returns an error instead,
-// and does not try such a source again.
-func New() (ID, error) {
-	return mint(rand.Reader)
+// FromNamespaceUID returns the ID of the cluster whose kube-system namespace has the
+// UID uid, or an error that wraps ErrInvalidID. That UID is the only source of an ID.
+// The caller passes the UID of the kube-system namespace and of no other object, and
+// must never write the result back to the cluster or replace it. The function accepts
+// exactly what Parse accepts. It cannot tell which object a UID belongs to.
+func FromNamespaceUID(uid string) (ID, error) {
+	return Parse(uid)
 }
 
-// mint returns the ID of the next 128 bits of r.
-func mint(r io.Reader) (ID, error) {
-	var b [idBytes]byte
-	if _, err := io.ReadFull(r, b[:]); err != nil {
-		return "", fmt.Errorf("mint cluster id: %w", err)
-	}
-	id := encodeID(b)
-	if err := id.Validate(); err != nil {
-		return "", fmt.Errorf("mint cluster id: %w", err)
-	}
-	return id, nil
-}
-
-// encodeID returns the one spelling of b.
-func encodeID(b [idBytes]byte) ID {
-	return ID(idEncoding.EncodeToString(b[:]))
-}
-
-// Parse returns s as an ID, or an error that wraps ErrInvalidID if s is not exactly
-// the spelling New writes. The ID of 128 zero bits, which New never returns, is
-// refused too.
+// Parse returns s as an ID, or an error that wraps ErrInvalidID if s is not a UUID in
+// canonical form or is the nil UUID. It folds no case and trims nothing.
 func Parse(s string) (ID, error) {
 	id := ID(s)
 	if err := id.Validate(); err != nil {
@@ -97,19 +66,20 @@ func (id ID) Validate() error {
 	if len(s) != idLength {
 		return fmt.Errorf("%w %q: %d bytes, want %d", ErrInvalidID, echo(s), len(s), idLength)
 	}
-	// The characters are checked here and not by the base32 decoder, which skips
-	// line breaks and ignores the unused bits.
 	for i := range len(s) {
-		value := strings.IndexByte(idAlphabet, s[i])
-		if value < 0 {
-			return fmt.Errorf("%w %q: byte %d is not in [a-z2-7]", ErrInvalidID, echo(s), i)
-		}
-		if i == idLength-1 && value&idUnusedBits != 0 {
-			return fmt.Errorf("%w %q: the unused bits of the last character are not zero", ErrInvalidID, echo(s))
+		switch i {
+		case 8, 13, 18, 23:
+			if s[i] != '-' {
+				return fmt.Errorf("%w %q: byte %d is not a hyphen", ErrInvalidID, echo(s), i)
+			}
+		default:
+			if !isLowerHex(s[i]) {
+				return fmt.Errorf("%w %q: byte %d is not in [0-9a-f]", ErrInvalidID, echo(s), i)
+			}
 		}
 	}
-	if id == zeroID {
-		return fmt.Errorf("%w %q: all 128 bits are zero", ErrInvalidID, echo(s))
+	if id == nilID {
+		return fmt.Errorf("%w %q: the nil UUID", ErrInvalidID, echo(s))
 	}
 	return nil
 }
@@ -117,6 +87,10 @@ func (id ID) Validate() error {
 // String returns id as a string.
 func (id ID) String() string {
 	return string(id)
+}
+
+func isLowerHex(c byte) bool {
+	return '0' <= c && c <= '9' || 'a' <= c && c <= 'f'
 }
 
 // echo returns the part of an invalid input that an error may repeat.

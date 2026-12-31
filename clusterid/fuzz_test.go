@@ -18,16 +18,27 @@ package clusterid
 
 import (
 	"errors"
+	"regexp"
 	"testing"
 )
 
-// FuzzParse checks that Parse never panics, that it refuses with ErrInvalidID and
-// no ID, and that what it accepts round-trips and is a label value.
+// canonicalUUID states the form of an ID a second time, independently of Validate.
+var canonicalUUID = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)
+
+// FuzzParse checks that Parse never panics, that it accepts exactly the canonical
+// UUIDs other than the nil UUID, that it refuses with ErrInvalidID and no ID, and
+// that what it accepts round-trips unchanged and is a label value.
 func FuzzParse(f *testing.F) {
-	f.Add(sequentialID)
+	for _, tc := range validIDs {
+		f.Add(tc.in)
+	}
 	f.Add("")
 	f.Fuzz(func(t *testing.T, s string) {
+		want := canonicalUUID.MatchString(s) && s != "00000000-0000-0000-0000-000000000000"
 		id, err := Parse(s)
+		if (err == nil) != want {
+			t.Fatalf("Parse(%q) = %q, %v, want accepted: %t", s, id, err, want)
+		}
 		if err != nil {
 			if !errors.Is(err, ErrInvalidID) || id != "" {
 				t.Fatalf("Parse(%q) = %q, %v", s, id, err)
@@ -39,14 +50,6 @@ func FuzzParse(f *testing.F) {
 		}
 		if again, err := Parse(id.String()); err != nil || again != id {
 			t.Fatalf("Parse(%q) a second time = %q, %v", s, again, err)
-		}
-		// The bytes an accepted ID stands for have no other spelling.
-		var b [idBytes]byte
-		if n, err := idEncoding.Decode(b[:], []byte(s)); err != nil || n != idBytes {
-			t.Fatalf("decode %q: %d bytes, %v", s, n, err)
-		}
-		if got := encodeID(b); got != id {
-			t.Fatalf("%q has a second spelling %q", id, got)
 		}
 		if !isLabelValue(s) {
 			t.Fatalf("ID %q is not a label value", s)
