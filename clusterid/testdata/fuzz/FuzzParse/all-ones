@@ -1,2 +1,2 @@
 go test fuzz v1
-string("77777777777777777777777774")
+string("ffffffff-ffff-ffff-ffff-ffffffffffff")

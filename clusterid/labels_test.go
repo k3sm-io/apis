@@ -38,10 +38,11 @@ func TestLabelValues(t *testing.T) {
 		}
 	}
 
-	for range 200 {
-		id, err := New()
+	for _, tc := range validIDs {
+		id, err := Parse(tc.in)
 		if err != nil {
-			t.Fatalf("New: %v", err)
+			t.Errorf("Parse(%q): %v", tc.in, err)
+			continue
 		}
 		if !isLabelValue(id.String()) {
 			t.Errorf("ID %q is not a label value", id)

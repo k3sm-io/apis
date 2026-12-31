@@ -18,12 +18,18 @@ limitations under the License.
 // ID that tells it apart, the name it is known by, and the Node labels that carry
 // the two.
 //
-// An ID is 128 random bits, written as 26 characters of lowercase RFC 4648 base32
-// without padding. Two clusters that mint an ID without knowing of each other get
-// different ones. Every ID has exactly one spelling, so two IDs are the same if
-// and only if their strings are equal: Parse folds no case, trims nothing, and
-// refuses a last character whose unused bits are not zero. The ID of 128 zero bits is
-// not valid, because it is the value a broken source of randomness yields.
+// The ID of a cluster is the UID of its kube-system namespace. The API server
+// chooses that UID when it creates the namespace, and the UID stays the same for as
+// long as the namespace exists. This package therefore creates no ID, and there is
+// none to store: a caller reads the UID and passes it to FromNamespaceUID. The UID
+// is only ever read. Nothing writes an ID back to the cluster or replaces it.
+//
+// An ID is a UUID in canonical form: 36 characters, lowercase hexadecimal digits in
+// groups of 8, 4, 4, 4 and 12 separated by "-". The API server chooses the UUID, so
+// every version and variant is accepted. Every ID has exactly one spelling, so two
+// IDs are the same if and only if their strings are equal: Parse folds no case,
+// trims nothing, and accepts neither braces nor a "urn:uuid:" prefix. The nil UUID,
+// whose digits are all zero, is not valid, because it identifies nothing.
 //
 // An ID is an identifier and not a secret. Knowing one proves nothing about who
 // presents it.
