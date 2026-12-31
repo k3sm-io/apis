@@ -1360,20 +1360,18 @@ func (x *TagImageResponse) GetError() *status.Status {
 	return nil
 }
 
-// UntagImageRequest names the single index entry to remove.
+// UntagImageRequest names the single operator pin record to remove.
 type UntagImageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// reference is the pull reference whose entry to remove.
+	// reference is the recorded string of the pin to remove. It must match exactly,
+	// including case and tag. Empty is INVALID_ARGUMENT.
 	Reference string `protobuf:"bytes,1,opt,name=reference,proto3" json:"reference,omitempty"`
-	// platform selects the entry when the reference has more than one. Unset
-	// selects the reference's single entry and is an error, removing nothing,
+	// platform selects the record. Unset selects the single record and is an error
 	// when several exist. Unlike RemoveImageRequest.platform, unset NEVER means
-	// "every platform" — this verb removes one name.
+	// "every platform". A platform made only of whitespace is INVALID_ARGUMENT.
 	Platform *Platform `protobuf:"bytes,2,opt,name=platform,proto3" json:"platform,omitempty"`
-	// digest, when set, requires the entry to currently resolve to this manifest
-	// digest; the call fails and removes nothing if it does not. It is the guard
-	// against a concurrent re-pull of a mutable tag moving the entry between the
-	// caller's read and this write.
+	// digest must be empty today. Any non-empty value is refused with
+	// FAILED_PRECONDITION. Pins record no manifest digest, so it is never compared.
 	Digest        string `protobuf:"bytes,3,opt,name=digest,proto3" json:"digest,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1430,16 +1428,13 @@ func (x *UntagImageRequest) GetDigest() string {
 	return ""
 }
 
-// UntagImageResponse reports the entry whose name was removed.
+// UntagImageResponse answers a successful UntagImage.
 type UntagImageResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// removed is the entry as it stood immediately before removal — the same
-	// wrapper ListImages returns, so the caller can report exactly which digest
-	// lost a name. The bytes it describes are still on disk: only the name is
-	// gone, and only PruneImages reclaims content.
+	// removed is not set today. It is reserved for reporting the removed entry.
 	Removed *Image `protobuf:"bytes,1,opt,name=removed,proto3" json:"removed,omitempty"`
-	// error carries a structured failure (empty on success) — NOT_FOUND when the
-	// entry did not exist.
+	// error carries a structured failure (empty on success). NOT_FOUND arrives as
+	// the gRPC status, and this field is never set for it.
 	Error         *status.Status `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -187,8 +187,10 @@ type ImagesClient interface {
 	// (mutable) tag, because roots are digest-pinned and resolving a name here
 	// would let a concurrent re-pull decide what the new tag means. And this RPC
 	// never RE-POINTS an existing entry at a different digest: that would drop the
-	// old edge, which is a root removal wearing a tag's clothes. Re-pointing is
-	// UntagImage then TagImage — two steps the operator explicitly asked for.
+	// old edge, which is a root removal wearing a tag's clothes.
+	//
+	// Not implemented today: the daemon answers TagImage with UNIMPLEMENTED. So a
+	// name cannot be re-pointed with UntagImage then TagImage today.
 	//
 	// Status contract: NOT_FOUND when the digest is absent from the store (a tag
 	// may not name content the node does not have); FAILED_PRECONDITION when the
@@ -200,27 +202,29 @@ type ImagesClient interface {
 	// DEPRECATED: the node's image store is becoming an internal pull cache, and
 	// user images live in the cluster registry. Retained on the wire for skew.
 	//
-	// UntagImage removes ONE (reference x platform) index entry. It is the
-	// provenance model's sanctioned EXPLICIT UNTAG — an authorized, local root
-	// removal the operator requested, never a side effect of fetched content.
+	// UntagImage removes ONE record from the daemon's operator pin file. It is the
+	// provenance model's sanctioned EXPLICIT UNTAG: an authorized, local removal
+	// that the operator asked for, never a side effect of fetched content.
 	//
-	// Untag removes a NAME, not bytes. No blob is unlinked here; content is
-	// reclaimed only by PruneImages, which re-derives reachability first. So
-	// untagging a name that a live pod's root still pins leaves the content
-	// reachable and the pod unharmed — that is the point of separating the two
-	// verbs, not a limitation of this one.
+	// Untag removes a NAME, not bytes. It does not change the image index or the
+	// cluster-registry names, and it deletes no blob. Only PruneImages reclaims
+	// content. So removing a pin for a name that a live pod's root still pins
+	// leaves the content reachable and the pod unharmed.
 	//
 	// Deliberately distinct from RemoveImage, whose refusal stands: the shipped
 	// daemon answers RemoveImage with UNIMPLEMENTED as a design statement, because
 	// image roots are per-pod records and a request shaped as "remove this image"
 	// does not say which root the caller owns. UntagImage names exactly one
-	// operator-owned entry, which is why it is the removal that can be granted.
+	// operator-owned record, which is why it is the removal that can be granted.
 	//
-	// Status contract: NOT_FOUND when the entry does not exist — untag is
-	// deliberately NOT idempotent-by-silence, since the caller asked to remove a
-	// specific name; FAILED_PRECONDITION, removing nothing, when platform is unset
-	// and the reference has more than one platform entry (an ambiguous untag is
-	// never a guess) or when digest is set and the entry resolves elsewhere.
+	// reference must match the recorded string exactly, including case and tag. An
+	// unset platform selects the single record, and is an error when several exist.
+	//
+	// Status contract: NOT_FOUND when no record matches, so untag is not
+	// idempotent. FAILED_PRECONDITION, removing nothing, for any non-empty digest,
+	// or when platform is unset and the reference is pinned for more than one
+	// platform. INVALID_ARGUMENT for an empty reference or a platform made only of
+	// whitespace.
 	UntagImage(ctx context.Context, in *UntagImageRequest, opts ...grpc.CallOption) (*UntagImageResponse, error)
 	// InspectImage reports what the store knows about one image — the `docker
 	// inspect` analog, and the read side of the tag verbs above.
@@ -567,8 +571,10 @@ type ImagesServer interface {
 	// (mutable) tag, because roots are digest-pinned and resolving a name here
 	// would let a concurrent re-pull decide what the new tag means. And this RPC
 	// never RE-POINTS an existing entry at a different digest: that would drop the
-	// old edge, which is a root removal wearing a tag's clothes. Re-pointing is
-	// UntagImage then TagImage — two steps the operator explicitly asked for.
+	// old edge, which is a root removal wearing a tag's clothes.
+	//
+	// Not implemented today: the daemon answers TagImage with UNIMPLEMENTED. So a
+	// name cannot be re-pointed with UntagImage then TagImage today.
 	//
 	// Status contract: NOT_FOUND when the digest is absent from the store (a tag
 	// may not name content the node does not have); FAILED_PRECONDITION when the
@@ -580,27 +586,29 @@ type ImagesServer interface {
 	// DEPRECATED: the node's image store is becoming an internal pull cache, and
 	// user images live in the cluster registry. Retained on the wire for skew.
 	//
-	// UntagImage removes ONE (reference x platform) index entry. It is the
-	// provenance model's sanctioned EXPLICIT UNTAG — an authorized, local root
-	// removal the operator requested, never a side effect of fetched content.
+	// UntagImage removes ONE record from the daemon's operator pin file. It is the
+	// provenance model's sanctioned EXPLICIT UNTAG: an authorized, local removal
+	// that the operator asked for, never a side effect of fetched content.
 	//
-	// Untag removes a NAME, not bytes. No blob is unlinked here; content is
-	// reclaimed only by PruneImages, which re-derives reachability first. So
-	// untagging a name that a live pod's root still pins leaves the content
-	// reachable and the pod unharmed — that is the point of separating the two
-	// verbs, not a limitation of this one.
+	// Untag removes a NAME, not bytes. It does not change the image index or the
+	// cluster-registry names, and it deletes no blob. Only PruneImages reclaims
+	// content. So removing a pin for a name that a live pod's root still pins
+	// leaves the content reachable and the pod unharmed.
 	//
 	// Deliberately distinct from RemoveImage, whose refusal stands: the shipped
 	// daemon answers RemoveImage with UNIMPLEMENTED as a design statement, because
 	// image roots are per-pod records and a request shaped as "remove this image"
 	// does not say which root the caller owns. UntagImage names exactly one
-	// operator-owned entry, which is why it is the removal that can be granted.
+	// operator-owned record, which is why it is the removal that can be granted.
 	//
-	// Status contract: NOT_FOUND when the entry does not exist — untag is
-	// deliberately NOT idempotent-by-silence, since the caller asked to remove a
-	// specific name; FAILED_PRECONDITION, removing nothing, when platform is unset
-	// and the reference has more than one platform entry (an ambiguous untag is
-	// never a guess) or when digest is set and the entry resolves elsewhere.
+	// reference must match the recorded string exactly, including case and tag. An
+	// unset platform selects the single record, and is an error when several exist.
+	//
+	// Status contract: NOT_FOUND when no record matches, so untag is not
+	// idempotent. FAILED_PRECONDITION, removing nothing, for any non-empty digest,
+	// or when platform is unset and the reference is pinned for more than one
+	// platform. INVALID_ARGUMENT for an empty reference or a platform made only of
+	// whitespace.
 	UntagImage(context.Context, *UntagImageRequest) (*UntagImageResponse, error)
 	// InspectImage reports what the store knows about one image — the `docker
 	// inspect` analog, and the read side of the tag verbs above.

@@ -169,8 +169,10 @@ service Images {
   // (mutable) tag, because roots are digest-pinned and resolving a name here
   // would let a concurrent re-pull decide what the new tag means. And this RPC
   // never RE-POINTS an existing entry at a different digest: that would drop the
-  // old edge, which is a root removal wearing a tag's clothes. Re-pointing is
-  // UntagImage then TagImage — two steps the operator explicitly asked for.
+  // old edge, which is a root removal wearing a tag's clothes.
+  //
+  // Not implemented today: the daemon answers TagImage with UNIMPLEMENTED. So a
+  // name cannot be re-pointed with UntagImage then TagImage today.
   //
   // Status contract: NOT_FOUND when the digest is absent from the store (a tag
   // may not name content the node does not have); FAILED_PRECONDITION when the
@@ -184,27 +186,29 @@ service Images {
   // DEPRECATED: the node's image store is becoming an internal pull cache, and
   // user images live in the cluster registry. Retained on the wire for skew.
   //
-  // UntagImage removes ONE (reference x platform) index entry. It is the
-  // provenance model's sanctioned EXPLICIT UNTAG — an authorized, local root
-  // removal the operator requested, never a side effect of fetched content.
+  // UntagImage removes ONE record from the daemon's operator pin file. It is the
+  // provenance model's sanctioned EXPLICIT UNTAG: an authorized, local removal
+  // that the operator asked for, never a side effect of fetched content.
   //
-  // Untag removes a NAME, not bytes. No blob is unlinked here; content is
-  // reclaimed only by PruneImages, which re-derives reachability first. So
-  // untagging a name that a live pod's root still pins leaves the content
-  // reachable and the pod unharmed — that is the point of separating the two
-  // verbs, not a limitation of this one.
+  // Untag removes a NAME, not bytes. It does not change the image index or the
+  // cluster-registry names, and it deletes no blob. Only PruneImages reclaims
+  // content. So removing a pin for a name that a live pod's root still pins
+  // leaves the content reachable and the pod unharmed.
   //
   // Deliberately distinct from RemoveImage, whose refusal stands: the shipped
   // daemon answers RemoveImage with UNIMPLEMENTED as a design statement, because
   // image roots are per-pod records and a request shaped as "remove this image"
   // does not say which root the caller owns. UntagImage names exactly one
-  // operator-owned entry, which is why it is the removal that can be granted.
+  // operator-owned record, which is why it is the removal that can be granted.
   //
-  // Status contract: NOT_FOUND when the entry does not exist — untag is
-  // deliberately NOT idempotent-by-silence, since the caller asked to remove a
-  // specific name; FAILED_PRECONDITION, removing nothing, when platform is unset
-  // and the reference has more than one platform entry (an ambiguous untag is
-  // never a guess) or when digest is set and the entry resolves elsewhere.
+  // reference must match the recorded string exactly, including case and tag. An
+  // unset platform selects the single record, and is an error when several exist.
+  //
+  // Status contract: NOT_FOUND when no record matches, so untag is not
+  // idempotent. FAILED_PRECONDITION, removing nothing, for any non-empty digest,
+  // or when platform is unset and the reference is pinned for more than one
+  // platform. INVALID_ARGUMENT for an empty reference or a platform made only of
+  // whitespace.
   rpc UntagImage(UntagImageRequest) returns (UntagImageResponse) {
     option deprecated = true;
   }
@@ -655,36 +659,31 @@ message TagImageResponse {
   reserved 100 to 149;
 }
 
-// UntagImageRequest names the single index entry to remove.
+// UntagImageRequest names the single operator pin record to remove.
 message UntagImageRequest {
-  // reference is the pull reference whose entry to remove.
+  // reference is the recorded string of the pin to remove. It must match exactly,
+  // including case and tag. Empty is INVALID_ARGUMENT.
   string reference = 1;
 
-  // platform selects the entry when the reference has more than one. Unset
-  // selects the reference's single entry and is an error, removing nothing,
+  // platform selects the record. Unset selects the single record and is an error
   // when several exist. Unlike RemoveImageRequest.platform, unset NEVER means
-  // "every platform" — this verb removes one name.
+  // "every platform". A platform made only of whitespace is INVALID_ARGUMENT.
   Platform platform = 2;
 
-  // digest, when set, requires the entry to currently resolve to this manifest
-  // digest; the call fails and removes nothing if it does not. It is the guard
-  // against a concurrent re-pull of a mutable tag moving the entry between the
-  // caller's read and this write.
+  // digest must be empty today. Any non-empty value is refused with
+  // FAILED_PRECONDITION. Pins record no manifest digest, so it is never compared.
   string digest = 3;
 
   reserved 100 to 149;
 }
 
-// UntagImageResponse reports the entry whose name was removed.
+// UntagImageResponse answers a successful UntagImage.
 message UntagImageResponse {
-  // removed is the entry as it stood immediately before removal — the same
-  // wrapper ListImages returns, so the caller can report exactly which digest
-  // lost a name. The bytes it describes are still on disk: only the name is
-  // gone, and only PruneImages reclaims content.
+  // removed is not set today. It is reserved for reporting the removed entry.
   Image removed = 1;
 
-  // error carries a structured failure (empty on success) — NOT_FOUND when the
-  // entry did not exist.
+  // error carries a structured failure (empty on success). NOT_FOUND arrives as
+  // the gRPC status, and this field is never set for it.
   google.rpc.Status error = 2;
 
   reserved 100 to 149;
