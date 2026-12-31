@@ -17,7 +17,9 @@ limitations under the License.
 package clusterid
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 )
@@ -74,6 +76,7 @@ func TestClusterIDRoundTripAndValidation(t *testing.T) {
 		{"two-byte letter, 26 bytes", "\u00e9" + sequentialID[2:]},
 		{"invalid UTF-8", "\xff" + sequentialID[1:]},
 		{"non-canonical last character", head + "5"},
+		{"all bits zero", strings.Repeat("a", 26)},
 		{"leading space", " " + sequentialID},
 		{"trailing space", sequentialID + " "},
 		{"trailing line break", sequentialID + "\n"},
@@ -131,8 +134,28 @@ func TestEncodeID(t *testing.T) {
 			if got != tc.want {
 				t.Errorf("encodeID = %q, want %q", got, tc.want)
 			}
-			if err := got.Validate(); err != nil {
-				t.Errorf("Validate(%q): %v", got, err)
+		})
+	}
+}
+
+func TestMint(t *testing.T) {
+	tests := []struct {
+		name    string
+		in      []byte
+		want    ID
+		wantErr error
+	}{
+		{"sequential bytes", []byte("\x00\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f"), sequentialID, nil},
+		{"only the last bit set", append(make([]byte, 15), 1), ID(strings.Repeat("a", 25) + "e"), nil},
+		{"all bits zero", make([]byte, 16), "", ErrInvalidID},
+		{"a source that ends early", make([]byte, 15), "", io.ErrUnexpectedEOF},
+		{"an empty source", nil, "", io.EOF},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := mint(bytes.NewReader(tc.in))
+			if got != tc.want || !errors.Is(err, tc.wantErr) {
+				t.Errorf("mint = %q, %v, want %q, %v", got, err, tc.want, tc.wantErr)
 			}
 		})
 	}

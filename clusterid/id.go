@@ -21,6 +21,7 @@ import (
 	"encoding/base32"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 )
 
@@ -35,6 +36,11 @@ const (
 	// idUnusedBits masks the low bits of the last character that encode nothing.
 	idUnusedBits = 0b11
 
+	// zeroID is the ID of 128 zero bits. It has the form of an ID, but it is what a
+	// broken source of randomness yields, and every cluster that mints from such a
+	// source would get it. It is therefore not valid.
+	zeroID ID = "aaaaaaaaaaaaaaaaaaaaaaaaaa"
+
 	// maxEchoBytes is how much of an invalid input an error repeats.
 	maxEchoBytes = 80
 )
@@ -45,16 +51,27 @@ var ErrInvalidID = errors.New("invalid cluster id")
 var idEncoding = base32.NewEncoding(idAlphabet).WithPadding(base32.NoPadding)
 
 // ID is a cluster ID: 128 random bits as 26 characters of [a-z2-7]. The zero value
-// is not a valid ID.
+// is not a valid ID, and neither is the ID of 128 zero bits.
 type ID string
 
-// New mints an ID from crypto/rand.
+// New mints an ID from crypto/rand. It never returns the ID of 128 zero bits, which
+// is the value a broken source of randomness yields: it returns an error instead,
+// and does not try such a source again.
 func New() (ID, error) {
+	return mint(rand.Reader)
+}
+
+// mint returns the ID of the next 128 bits of r.
+func mint(r io.Reader) (ID, error) {
 	var b [idBytes]byte
-	if _, err := rand.Read(b[:]); err != nil {
+	if _, err := io.ReadFull(r, b[:]); err != nil {
 		return "", fmt.Errorf("mint cluster id: %w", err)
 	}
-	return encodeID(b), nil
+	id := encodeID(b)
+	if err := id.Validate(); err != nil {
+		return "", fmt.Errorf("mint cluster id: %w", err)
+	}
+	return id, nil
 }
 
 // encodeID returns the one spelling of b.
@@ -63,7 +80,8 @@ func encodeID(b [idBytes]byte) ID {
 }
 
 // Parse returns s as an ID, or an error that wraps ErrInvalidID if s is not exactly
-// the spelling New writes.
+// the spelling New writes. The ID of 128 zero bits, which New never returns, is
+// refused too.
 func Parse(s string) (ID, error) {
 	id := ID(s)
 	if err := id.Validate(); err != nil {
@@ -89,6 +107,9 @@ func (id ID) Validate() error {
 		if i == idLength-1 && value&idUnusedBits != 0 {
 			return fmt.Errorf("%w %q: the unused bits of the last character are not zero", ErrInvalidID, echo(s))
 		}
+	}
+	if id == zeroID {
+		return fmt.Errorf("%w %q: all 128 bits are zero", ErrInvalidID, echo(s))
 	}
 	return nil
 }

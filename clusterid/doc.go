@@ -22,7 +22,8 @@ limitations under the License.
 // without padding. Two clusters that mint an ID without knowing of each other get
 // different ones. Every ID has exactly one spelling, so two IDs are the same if
 // and only if their strings are equal: Parse folds no case, trims nothing, and
-// refuses a last character whose unused bits are not zero.
+// refuses a last character whose unused bits are not zero. The ID of 128 zero bits is
+// not valid, because it is the value a broken source of randomness yields.
 //
 // An ID is an identifier and not a secret. Knowing one proves nothing about who
 // presents it.
