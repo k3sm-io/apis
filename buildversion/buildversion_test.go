@@ -54,6 +54,19 @@ func corpusRows(tb testing.TB) []corpusRow {
 	return rows
 }
 
+// canonicalSpelling applies the only two rewrites String may make to a string
+// that Parse knows: it drops one leading "v", and joins a commit tail by "+".
+func canonicalSpelling(v Version, s string) string {
+	s = strings.TrimPrefix(s, "v")
+	if v.SHA == "" {
+		return s
+	}
+	if head, ok := strings.CutSuffix(s, "."+v.SHA); ok {
+		return head + "+" + v.SHA
+	}
+	return s
+}
+
 func TestBuildVersionCorpus(t *testing.T) {
 	// The class names the corpus may use, and the tier word of each. An unknown
 	// row with a tier word is a dirty build.
@@ -107,12 +120,7 @@ func TestBuildVersionCorpus(t *testing.T) {
 			if err != nil {
 				t.Errorf("Parse(%q) error = %v, want nil", row.version, err)
 			}
-			// The canonical spelling drops the "v" and joins the tail by "+".
-			want := strings.TrimPrefix(row.version, "v")
-			if v.SHA != "" {
-				want = strings.Replace(want, "."+v.SHA, "+"+v.SHA, 1)
-			}
-			if got := v.String(); got != want {
+			if got, want := v.String(), canonicalSpelling(v, row.version); got != want {
 				t.Errorf("Parse(%q).String() = %q, want %q", row.version, got, want)
 			}
 			again, err := Parse(v.String())
@@ -233,7 +241,26 @@ func TestParseOldForms(t *testing.T) {
 		{"v0.0.0-unknown", ErrUnstamped},
 		{"0.1.0-dev.2eda966a1b2c", ErrOldDev},
 		{"0.1.0-dev.2eda966a1b2c.dirty", ErrOldDev},
-		{"0.3.2-snapshot-2eda966", ErrOldDev},
+		{"0.1.0-dev.2eda966", ErrOldDev},
+		{"0.1.0-dev.2eda966.dirty", ErrOldDev},
+		{"0.1.0-dev." + strings.Repeat("a", 40), ErrOldDev},
+		{"0.1.0-dev.2eda96", ErrMalformed},
+		{"0.1.0-dev." + strings.Repeat("a", 41), ErrMalformed},
+		{"0.1.0-dev.2EDA966", ErrMalformed},
+		{"0.1.0-dev.unknown", ErrMalformed},
+		{"0.1.0-dev.2eda966+dirty", ErrMalformed},
+		{"0.1.0-dev.2eda966.other", ErrMalformed},
+		{"0.1.0-dev.2eda966.dirty.dirty", ErrMalformed},
+		{"1.2.3-dev", ErrMalformed},
+		{"1.2.3-dev.a.b+c", ErrMalformed},
+		{"1.2.3-dev.0.20261015120000-0123456789ab", ErrMalformed},
+		{"1.2.3-devel.2eda966", ErrMalformed},
+		{"0.3.2-snapshot-2eda966", ErrSnapshot},
+		{"0.3.2-snapshot-2eda966a1b2c", ErrSnapshot},
+		{"0.3.2-snapshot", ErrMalformed},
+		{"0.3.2-snapshot-", ErrMalformed},
+		{"0.3.2-snapshot-2eda966.dirty", ErrMalformed},
+		{"0.3.2-snapshot-2eda966+dirty", ErrMalformed},
 		{"v0.0.0-20261015120000-0123456789ab", ErrPseudoVersion},
 		{"v0.3.2-0.20261015120000-0123456789ab", ErrPseudoVersion},
 		{"v0.3.2-0.20261015120000-0123456789ab+dirty", ErrPseudoVersion},
@@ -257,7 +284,9 @@ func TestParseOldForms(t *testing.T) {
 // FuzzParse holds Parse to its contract on any input: it never panics, it knows
 // nothing over the length limit, an error and ClassUnknown come together, only a
 // dirty build has both an error and filled-in fields, and a known version
-// survives a round trip through String.
+// survives a round trip through String. String must also equal the input after
+// the two rewrites of canonicalSpelling, so an input Parse should have refused
+// cannot be tidied into a known version.
 func FuzzParse(f *testing.F) {
 	for _, row := range corpusRows(f) {
 		f.Add(row.version)
@@ -287,6 +316,9 @@ func FuzzParse(f *testing.F) {
 		}
 		if v.Dirty {
 			t.Fatalf("Parse(%q) = %+v, a dirty build of a known class", s, v)
+		}
+		if got, want := v.String(), canonicalSpelling(v, s); got != want {
+			t.Fatalf("Parse(%q).String() = %q, want %q", s, got, want)
 		}
 		again, err := Parse(v.String())
 		if err != nil {

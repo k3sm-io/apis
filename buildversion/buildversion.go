@@ -29,6 +29,11 @@ const (
 	maxDigits          = 9 // X, Y, Z and C; such a number always fits a uint32
 	maxCandidateDigits = 4 // N
 	shaDigits          = 12
+
+	// The abbreviated commit of the old development and snapshot forms: git
+	// writes 7 digits, and more when 7 are ambiguous.
+	minOldSHADigits = 7
+	maxOldSHADigits = 40
 )
 
 // The reasons Parse gives for ClassUnknown. Compare with errors.Is.
@@ -47,12 +52,18 @@ var (
 	ErrUnstamped = errors.New("build carries no version")
 	// ErrPseudoVersion reports a Go pseudo-version.
 	ErrPseudoVersion = errors.New("go pseudo-version names no build tier")
-	// ErrOldDev reports an older development or snapshot form
-	// (X.Y.Z-dev.<commit>, X.Y.Z-snapshot-<commit>).
+	// ErrOldDev reports the one older development form,
+	// X.Y.Z-dev.<commit> or X.Y.Z-dev.<commit>.dirty, with an optional leading
+	// "v" and numbers under the usual limits. The commit is 7 to 40 lowercase
+	// hex digits. Any other "-dev" string is ErrMalformed.
 	ErrOldDev = errors.New("old development version names no build tier")
+	// ErrSnapshot reports a snapshot build, X.Y.Z-snapshot-<commit>, with the
+	// commit written as in ErrOldDev and nothing after it.
+	ErrSnapshot = errors.New("snapshot version names no build tier")
 )
 
-// Class says which form a version string has.
+// Class says which form a version string has. It is what a caller decides from:
+// name the classes that are allowed and refuse every other one.
 type Class uint8
 
 // The classes. The zero value is ClassUnknown, so a Version nobody parsed is
@@ -98,8 +109,9 @@ func (c Class) String() string {
 
 // Version is a parsed build version. The zero value is of ClassUnknown. Two
 // spellings of one version (a leading "v", a tail joined by ".") parse to equal
-// values. Equal values do not promise equal builds: the commit names one source
-// repository, and a build may take code from others.
+// values, so equal values do not mean the same tag. They do not mean the same
+// payload either: the commit names one source repository, and a build may take
+// code from others. Compare the raw strings or a digest for identity.
 //
 // A Version of ClassUnknown is the zero value, except for a build from a
 // modified tree: that one has Dirty set and keeps its numbers, its commit and
@@ -130,7 +142,8 @@ type Version struct {
 // or the empty string for ClassUnknown. A dirty build is the exception: it is
 // ClassUnknown and Tier still returns the word its string named, for display and
 // for a refusal message. ClassRoll, ClassCandidate and ClassCandidateZero are
-// all "rc", so the word alone never says that a build was released; Class does.
+// all "rc", so the word alone never says that a build was released. The word is
+// for display: a caller decides from Class, never from Tier.
 func (v Version) Tier() string {
 	switch v.Class {
 	case ClassRelease:
@@ -148,7 +161,8 @@ func (v Version) Tier() string {
 
 // String returns the canonical spelling: no leading "v", and the tail joined by
 // "+". For ClassUnknown, a dirty build included, it returns "unknown", which
-// Parse does not accept.
+// Parse does not accept. The spelling is canonical only for a Version that Parse
+// returned: the fields of any other are printed unchecked.
 func (v Version) String() string {
 	core := fmt.Sprintf("%d.%d.%d", v.Major, v.Minor, v.Patch)
 	switch v.Class {
@@ -178,8 +192,9 @@ func (v Version) tail() string {
 }
 
 // Parse reads a build version. The error is nil exactly when the class is known,
-// and otherwise wraps one of the package's sentinels; a nil error does not mean
-// that the build is a release.
+// and otherwise wraps one of the package's sentinels. A nil error does not mean
+// that the build is a release or that a gate may accept it (X.Y.Z-rc.0 has a nil
+// error): a caller decides from Class.
 //
 // With an error the Version is the zero value, with one exception. A build from
 // a modified tree gives ErrDirty and a Version of ClassUnknown that has Dirty
@@ -236,7 +251,7 @@ func parse(s string) (Version, error) {
 		v.Class = ClassRelease
 		return v, nil
 	}
-	if err := oldForm(ids); err != nil {
+	if err := oldForm(ids, hasMeta); err != nil {
 		return Version{}, err
 	}
 
@@ -337,13 +352,25 @@ func (v *Version) parseTail(ids []string) error {
 }
 
 // oldForm names the older form that a prerelease has, or returns nil. No string
-// it names has a form Parse accepts, so it only chooses the reason.
-func oldForm(ids []string) error {
-	switch {
-	case ids[0] == "unknown":
+// it names has a form Parse accepts, so it only chooses the reason. hasMeta says
+// that a "+" follows the prerelease, which the development and snapshot forms
+// never had.
+func oldForm(ids []string, hasMeta bool) error {
+	if ids[0] == "unknown" {
 		return ErrUnstamped
-	case ids[0] == "dev", strings.HasPrefix(ids[0], "snapshot-"):
-		return ErrOldDev
+	}
+	if ids[0] == "dev" {
+		exact := len(ids) == 2 || (len(ids) == 3 && ids[2] == "dirty")
+		if exact && !hasMeta && isOldSHA(ids[1]) {
+			return ErrOldDev
+		}
+		return ErrMalformed
+	}
+	if sha, ok := strings.CutPrefix(ids[0], "snapshot-"); ok {
+		if len(ids) == 1 && !hasMeta && isOldSHA(sha) {
+			return ErrSnapshot
+		}
+		return ErrMalformed
 	}
 	for _, id := range ids {
 		stamp, rev, ok := strings.Cut(id, "-")
@@ -352,6 +379,12 @@ func oldForm(ids []string) error {
 		}
 	}
 	return nil
+}
+
+// isOldSHA reports whether s is a commit as the old development and snapshot
+// forms wrote it.
+func isOldSHA(s string) bool {
+	return len(s) >= minOldSHADigits && len(s) <= maxOldSHADigits && isHex(s)
 }
 
 // number reads a decimal number of at most limit digits, with no leading zero

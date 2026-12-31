@@ -21,7 +21,8 @@ import _ "embed"
 // Corpus is testdata/build-versions.txt: one case per line, in three columns
 // with one space between them. They are the expected class as Class.String
 // spells it, the expected Version.Tier with "-" for the empty string, and the
-// version string up to the end of the line. Blank lines and lines starting with
+// version string up to the end of the line. A version may start or end with a
+// space, so a reader must not trim a line. Blank lines and lines starting with
 // "#" are not cases. A reader of the grammar in another module runs every case.
 // Treat it as read-only.
 //

@@ -49,11 +49,15 @@ limitations under the License.
 // other number, ASCII only.
 //
 // This package does not order versions. A class says what a string is; whether
-// to accept it is the caller's policy. A caller that sees ClassUnknown never
-// compares the version, whatever its other fields hold.
+// to accept it is the caller's policy. A caller decides from Class, with a list
+// of the classes it allows, and never from Tier, from the other fields or from a
+// nil error. A caller that sees ClassUnknown never compares the version, whatever
+// its other fields hold.
 //
 // Corpus is the table of cases every reader of the grammar is held to,
-// whatever language it is written in.
+// whatever language it is written in. It cannot show that a reader has the
+// length and identifier limits, because its rows for those two are malformed
+// either way. A port in another language carries its own tests of the limits.
 //
 // The package imports only the standard library.
 package buildversion

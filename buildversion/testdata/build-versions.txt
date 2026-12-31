@@ -6,7 +6,8 @@
 #      full, test or unknown;
 #   2. the tier word the reader must report: release, rc, full or test, or "-"
 #      for none;
-#   3. the version string, up to the end of the line.
+#   3. the version string, up to the end of the line. It may start or end with a
+#      space, so a reader must not trim the line.
 #
 # Blank lines and lines starting with "#" are not cases. An unknown row with a
 # tier word is a build from a modified tree: the reader must call it unknown,
@@ -107,13 +108,28 @@ unknown - vv0.3.2
 unknown - 0.3.2 rc.1
 unknown - v1.36.2+k3sm.0.3.2-full.57.2eda966a1b2c
 
-# The older development, snapshot and pseudo-version forms.
+# A sign, a space at either end, and a digit that is not an ASCII digit. The
+# second row starts its version with a space and the third ends with one.
+unknown - 1.+2.3
+unknown -  0.3.2
+unknown - 0.3.2 
+unknown - 1.2.3-rc.+1
+unknown - -1.2.3
+unknown - 0.３.2
+
+# The older development, snapshot and pseudo-version forms, and strings close to
+# them.
 unknown - dev
 unknown - dev.dirty
 unknown - v0.0.0-unknown
 unknown - 0.1.0-dev.2eda966a1b2c
 unknown - 0.1.0-dev.2eda966a1b2c.dirty
+unknown - 0.1.0-dev.2eda966
+unknown - 0.1.0-dev.2eda966.dirty
+unknown - 1.2.3-dev
+unknown - 1.2.3-dev.a.b+c
 unknown - 0.3.2-snapshot-2eda966
+unknown - 0.3.2-snapshot
 unknown - v0.3.2-0.20261015120000-0123456789ab
 unknown - v0.3.2-0.20261015120000-0123456789ab+dirty
 unknown - v0.3.2-0.20261015120000-0123456789ab.dirty
