@@ -199,7 +199,8 @@ func TestRelationZeroValue(t *testing.T) {
 		t.Errorf("the zero Relation is %s, want %s", zero, NotComparable)
 	}
 	release := parsed("0.3.2")
-	// Parse returns none of the last three: a caller filled them in.
+	// A caller filled these in. Parse returns only the zero Version among them, and
+	// a candidate zero without a number.
 	dirty := parsed("0.3.2-full.57+2eda966a1b2c")
 	dirty.Dirty = true
 	tests := []struct {
@@ -210,6 +211,14 @@ func TestRelationZeroValue(t *testing.T) {
 		{"numbers without a class", Version{Minor: 3, Patch: 2}},
 		{"dirty build with a known class", dirty},
 		{"class out of range", Version{Class: ClassTest + 1, Minor: 3, Patch: 2}},
+		{"candidate without a number", Version{Class: ClassCandidate, Minor: 3, Patch: 2}},
+		{"candidate with a count", Version{Class: ClassCandidate, Minor: 3, Patch: 2, Candidate: 1, Count: 57}},
+		{"candidate with a commit", Version{Class: ClassCandidate, Minor: 3, Patch: 2, Candidate: 1, SHA: "2eda966a1b2c"}},
+		{"release with a candidate number", Version{Class: ClassRelease, Minor: 3, Patch: 2, Candidate: 1}},
+		{"release with a count", Version{Class: ClassRelease, Minor: 3, Patch: 2, Count: 57}},
+		{"release with a commit", Version{Class: ClassRelease, Minor: 3, Patch: 2, SHA: "2eda966a1b2c"}},
+		{"candidate zero", Version{Class: ClassCandidateZero, Minor: 3, Patch: 2}},
+		{"candidate zero with a number", Version{Class: ClassCandidateZero, Minor: 3, Patch: 2, Candidate: 1}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -221,6 +230,34 @@ func TestRelationZeroValue(t *testing.T) {
 			}
 			if got := Relate(release, tt.v); got != NotComparable {
 				t.Errorf("Relate of a release with it = %s, want %s", got, NotComparable)
+			}
+		})
+	}
+}
+
+// TestRelationDirtyTwin sets Dirty on one side only, on a version that is
+// otherwise Same as the other side, so the dirty check has to look at each side.
+func TestRelationDirtyTwin(t *testing.T) {
+	tests := []string{
+		"0.3.2",
+		"0.3.2-rc.1",
+		"0.3.2-rc.0.57+2eda966a1b2c",
+		"0.3.2-full.57+2eda966a1b2c",
+		"0.3.2-test.57+2eda966a1b2c",
+	}
+	for _, in := range tests {
+		t.Run(in, func(t *testing.T) {
+			clean := parsed(in)
+			if got := Relate(clean, clean); got != Same {
+				t.Fatalf("Relate of the clean build with itself = %s, want %s", got, Same)
+			}
+			dirty := clean
+			dirty.Dirty = true
+			if got := Relate(clean, dirty); got != NotComparable {
+				t.Errorf("Relate(clean, dirty) = %s, want %s", got, NotComparable)
+			}
+			if got := Relate(dirty, clean); got != NotComparable {
+				t.Errorf("Relate(dirty, clean) = %s, want %s", got, NotComparable)
 			}
 		})
 	}

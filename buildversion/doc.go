@@ -52,7 +52,8 @@ limitations under the License.
 // another. Only versions of one kind have an order: releases and cut candidates
 // together, and roll, full and test builds each among themselves. Every other
 // pair is NotComparable, the zero value of Relation. The order of roll, full and
-// test builds is for display only.
+// test builds is for display only. A port in another language gives the same four
+// answers, with "not comparable" as the default.
 //
 // A class says what a string is; whether to accept it is the caller's policy. A
 // caller decides from Class, with a list of the classes it allows, and never from

@@ -21,8 +21,10 @@ import "cmp"
 // Relation is the answer of Relate. It is not a number to sort by: some pairs of
 // versions have no order.
 //
-// A caller names the answers it accepts and refuses every other one. A test such
-// as "not Older" also lets NotComparable through.
+// A caller checks the Class of both versions first, and then names the answers it
+// accepts, as in r == Same || r == Newer. No other form is safe. NotComparable is
+// the zero value, so each of r != Older, r != Newer, r <= Same and r < Newer is
+// true for it and lets a pair without an order through.
 type Relation uint8
 
 // The relations. The zero value is NotComparable, so an answer nobody assigned
@@ -73,8 +75,15 @@ func (r Relation) String() string {
 // NotComparable does not say that either version is a release: whether to accept
 // a version is decided from its Class.
 //
-// The numbers are compared as they are. Relate answers for versions that Parse
-// returned, and does not validate one that a caller filled in.
+// A caller acts only on an answer it names: r == Same || r == Newer accepts, and
+// r != Older, r != Newer, r <= Same and r < Newer all let NotComparable through.
+// A build with a count and no commit is never Same as anything, itself included,
+// so a caller must not repeat an action until the answer is Same.
+//
+// Relate answers for versions that Parse returned. For one that a caller filled
+// in, it is NotComparable when the version is dirty, or when a release or a
+// candidate has a Candidate, Count or SHA that its form cannot hold. Nothing else
+// is validated.
 func Relate(a, b Version) Relation {
 	// Parse never gives a dirty build a known class. A caller might.
 	if a.Dirty || b.Dirty {
@@ -87,7 +96,7 @@ func Relate(a, b Version) Relation {
 	)
 	switch a.Class {
 	case ClassRelease, ClassCandidate:
-		if b.Class != ClassRelease && b.Class != ClassCandidate {
+		if !isCanonical(a) || !isCanonical(b) {
 			return NotComparable
 		}
 		if core == 0 && a.Class != b.Class {
@@ -109,6 +118,22 @@ func Relate(a, b Version) Relation {
 		return relationOf(order)
 	default:
 		return NotComparable
+	}
+}
+
+// isCanonical reports whether v is a release or a cut candidate, with only the
+// fields that Parse fills in for one.
+func isCanonical(v Version) bool {
+	if v.Count != 0 || v.SHA != "" {
+		return false
+	}
+	switch v.Class {
+	case ClassRelease:
+		return v.Candidate == 0
+	case ClassCandidate:
+		return v.Candidate != 0
+	default:
+		return false
 	}
 }
 
