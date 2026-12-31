@@ -719,6 +719,29 @@ func TestContainerImagePullPolicyFieldNumber(t *testing.T) {
 	}
 }
 
+// TestStopSurvivorsReasonNumber pins the reason a caller of DeletePod switches
+// on, in the generated constant, the name maps and the embedded descriptor.
+func TestStopSurvivorsReasonNumber(t *testing.T) {
+	t.Parallel()
+	const name, number = "FAILURE_REASON_STOP_SURVIVORS", 18
+	if got := FailureReason_FAILURE_REASON_STOP_SURVIVORS; got != number {
+		t.Errorf("FailureReason_%s = %d, want %d", name, got, number)
+	}
+	if got := FailureReason_name[number]; got != name {
+		t.Errorf("FailureReason_name[%d] = %q, want %q", number, got, name)
+	}
+	if got := FailureReason_value[name]; got != number {
+		t.Errorf("FailureReason_value[%q] = %d, want %d", name, got, number)
+	}
+	ev := FailureReason(0).Descriptor().Values().ByName(name)
+	if ev == nil {
+		t.Fatalf("FailureReason's descriptor has no %s value", name)
+	}
+	if got := ev.Number(); got != number {
+		t.Errorf("descriptor number of %s = %d, want %d", name, got, number)
+	}
+}
+
 // TestResourceMetricsRPCsRegistered asserts the additive resource-metrics RPCs (ListPodStats,
 // RestartContainer) are registered on the generated Runtime gRPC service
 // descriptor as UNARY methods — the wire surface a runtimed server implements

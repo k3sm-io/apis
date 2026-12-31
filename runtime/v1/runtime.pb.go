@@ -602,6 +602,12 @@ const (
 	// pod's per-container stop or restart); the embedded status carries
 	// codes.Unimplemented.
 	FailureReason_FAILURE_REASON_UNSUPPORTED FailureReason = 17
+	// STOP_SURVIVORS: the teardown ran to its end, but a process of the pod or its
+	// vm helper may still be running. DeletePod sets it in a reply whose gRPC
+	// status is OK; the embedded status carries codes.Internal. A caller must not
+	// treat the pod as stopped. The runtime has forgotten the pod all the same, so
+	// a later DeletePod of the id succeeds and says nothing about what is left.
+	FailureReason_FAILURE_REASON_STOP_SURVIVORS FailureReason = 18
 )
 
 // Enum value maps for FailureReason.
@@ -625,6 +631,7 @@ var (
 		15: "FAILURE_REASON_IMAGE_NEVER_PULL",
 		16: "FAILURE_REASON_CONTAINER_CONFIG",
 		17: "FAILURE_REASON_UNSUPPORTED",
+		18: "FAILURE_REASON_STOP_SURVIVORS",
 	}
 	FailureReason_value = map[string]int32{
 		"FAILURE_REASON_UNSPECIFIED":             0,
@@ -645,6 +652,7 @@ var (
 		"FAILURE_REASON_IMAGE_NEVER_PULL":        15,
 		"FAILURE_REASON_CONTAINER_CONFIG":        16,
 		"FAILURE_REASON_UNSUPPORTED":             17,
+		"FAILURE_REASON_STOP_SURVIVORS":          18,
 	}
 )
 
@@ -11529,7 +11537,7 @@ const file_runtime_v1_runtime_proto_rawDesc = "" +
 	"\tLogStream\x12\x1a\n" +
 	"\x16LOG_STREAM_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11LOG_STREAM_STDOUT\x10\x01\x12\x15\n" +
-	"\x11LOG_STREAM_STDERR\x10\x02*\x84\x05\n" +
+	"\x11LOG_STREAM_STDERR\x10\x02*\xa7\x05\n" +
 	"\rFailureReason\x12\x1e\n" +
 	"\x1aFAILURE_REASON_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eFAILURE_REASON_INVALID_POD_BOX\x10\x01\x12\x1d\n" +
@@ -11549,7 +11557,8 @@ const file_runtime_v1_runtime_proto_rawDesc = "" +
 	"&FAILURE_REASON_IMAGE_NO_PLATFORM_MATCH\x10\x0e\x12#\n" +
 	"\x1fFAILURE_REASON_IMAGE_NEVER_PULL\x10\x0f\x12#\n" +
 	"\x1fFAILURE_REASON_CONTAINER_CONFIG\x10\x10\x12\x1e\n" +
-	"\x1aFAILURE_REASON_UNSUPPORTED\x10\x11*a\n" +
+	"\x1aFAILURE_REASON_UNSUPPORTED\x10\x11\x12!\n" +
+	"\x1dFAILURE_REASON_STOP_SURVIVORS\x10\x12*a\n" +
 	"\fSessionPhase\x12\x1d\n" +
 	"\x19SESSION_PHASE_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15SESSION_PHASE_RUNNING\x10\x01\x12\x17\n" +
