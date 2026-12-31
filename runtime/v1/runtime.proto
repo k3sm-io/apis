@@ -2286,6 +2286,12 @@ enum FailureReason {
   // pod's per-container stop or restart); the embedded status carries
   // codes.Unimplemented.
   FAILURE_REASON_UNSUPPORTED = 17;
+  // STOP_SURVIVORS: the teardown ran to its end, but a process of the pod or its
+  // vm helper may still be running. DeletePod sets it in a reply whose gRPC
+  // status is OK; the embedded status carries codes.Internal. A caller must not
+  // treat the pod as stopped. The runtime has forgotten the pod all the same, so
+  // a later DeletePod of the id succeeds and says nothing about what is left.
+  FAILURE_REASON_STOP_SURVIVORS = 18;
 }
 
 // ---------------------------------------------------------------------------
