@@ -38,6 +38,10 @@ var (
 	ErrLimit = errors.New("over a build version limit")
 	// ErrMalformed reports a string that is no form this package knows.
 	ErrMalformed = errors.New("not a build version")
+	// ErrDirty reports a build from a modified tree: a version that would have
+	// a known class without its ".dirty". It is the one error that comes with
+	// a Version whose fields are filled in.
+	ErrDirty = errors.New("built from a modified tree")
 	// ErrUnstamped reports a build that carries no version: "dev", or the
 	// "unknown" prerelease.
 	ErrUnstamped = errors.New("build carries no version")
@@ -54,7 +58,8 @@ type Class uint8
 // The classes. The zero value is ClassUnknown, so a Version nobody parsed is
 // never taken for a known build.
 const (
-	// ClassUnknown is every string that has none of the forms below.
+	// ClassUnknown is every string that has none of the forms below, and every
+	// build from a modified tree.
 	ClassUnknown Class = iota
 	// ClassRelease is X.Y.Z.
 	ClassRelease
@@ -95,6 +100,11 @@ func (c Class) String() string {
 // spellings of one version (a leading "v", a tail joined by ".") parse to equal
 // values. Equal values do not promise equal builds: the commit names one source
 // repository, and a build may take code from others.
+//
+// A Version of ClassUnknown is the zero value, except for a build from a
+// modified tree: that one has Dirty set and keeps its numbers, its commit and
+// its Tier, for display only. A caller that sees ClassUnknown never compares
+// the version, whatever the other fields hold.
 type Version struct {
 	// Class is the form of the version.
 	Class Class
@@ -102,21 +112,25 @@ type Version struct {
 	Major, Minor, Patch uint32
 	// Candidate is N of a ClassCandidate, and 0 in every other class.
 	Candidate uint32
-	// Count is C of a ClassRoll, ClassFull or ClassTest, and 0 in every other
-	// class.
+	// Count is C of a ClassRoll, ClassFull or ClassTest, or of a dirty build,
+	// and 0 in every other version.
 	Count uint32
 	// SHA is the 12 lowercase hex digits of the source commit, or empty when
-	// the version names none. Only a class with a Count has one.
+	// the version names none. Only a version with a Count has one.
 	SHA string
-	// Dirty reports a build from a modified tree. It leaves Class as it is, so
-	// a caller that needs a clean build checks both.
+	// Dirty reports a build from a modified tree. Parse sets it only together
+	// with ClassUnknown and ErrDirty.
 	Dirty bool
+
+	// tier is the word a dirty build named, and empty in every other version.
+	tier string
 }
 
 // Tier returns the word of the build tier: "full", "test", "rc" or "release",
-// or the empty string for ClassUnknown. ClassRoll, ClassCandidate and
-// ClassCandidateZero are all "rc", so the word alone never says that a build
-// was released; Class does.
+// or the empty string for ClassUnknown. A dirty build is the exception: it is
+// ClassUnknown and Tier still returns the word its string named, for display and
+// for a refusal message. ClassRoll, ClassCandidate and ClassCandidateZero are
+// all "rc", so the word alone never says that a build was released; Class does.
 func (v Version) Tier() string {
 	switch v.Class {
 	case ClassRelease:
@@ -128,12 +142,13 @@ func (v Version) Tier() string {
 	case ClassTest:
 		return "test"
 	default:
-		return ""
+		return v.tier
 	}
 }
 
 // String returns the canonical spelling: no leading "v", and the tail joined by
-// "+". For ClassUnknown it returns "unknown", which Parse does not accept.
+// "+". For ClassUnknown, a dirty build included, it returns "unknown", which
+// Parse does not accept.
 func (v Version) String() string {
 	core := fmt.Sprintf("%d.%d.%d", v.Major, v.Minor, v.Patch)
 	switch v.Class {
@@ -156,20 +171,21 @@ func (v Version) String() string {
 
 // tail returns the canonical commit tail, or the empty string.
 func (v Version) tail() string {
-	switch {
-	case v.SHA == "":
+	if v.SHA == "" {
 		return ""
-	case v.Dirty:
-		return "+" + v.SHA + ".dirty"
-	default:
-		return "+" + v.SHA
 	}
+	return "+" + v.SHA
 }
 
-// Parse reads a build version. A string with none of the package's forms gives
-// the zero Version, which is of ClassUnknown, and an error wrapping one of the
-// package's sentinels. The error is nil exactly when the class is known; a nil
-// error does not mean that the build is a release.
+// Parse reads a build version. The error is nil exactly when the class is known,
+// and otherwise wraps one of the package's sentinels; a nil error does not mean
+// that the build is a release.
+//
+// With an error the Version is the zero value, with one exception. A build from
+// a modified tree gives ErrDirty and a Version of ClassUnknown that has Dirty
+// set and keeps the numbers, the commit and the Tier the string named, for
+// display and for a refusal message. A caller that sees ClassUnknown never
+// compares the version, whatever the other fields hold.
 func Parse(s string) (Version, error) {
 	// The length goes first, and an over-long string is not echoed.
 	if len(s) > maxBytes {
@@ -177,13 +193,13 @@ func Parse(s string) (Version, error) {
 	}
 	v, err := parse(s)
 	if err != nil {
-		return Version{}, fmt.Errorf("parse build version %q: %w", s, err)
+		return v, fmt.Errorf("parse build version %q: %w", s, err)
 	}
 	return v, nil
 }
 
-// parse reads a string already known to be within maxBytes. Its Version means
-// nothing when the error is not nil.
+// parse reads a string already known to be within maxBytes. With an error other
+// than ErrDirty its Version is the zero value.
 func parse(s string) (Version, error) {
 	for i := range len(s) {
 		if s[i] >= 0x80 {
@@ -275,6 +291,12 @@ func parse(s string) (Version, error) {
 	}
 	if err := v.parseTail(tail); err != nil {
 		return Version{}, err
+	}
+	if v.Dirty {
+		// Keep the word before the class that gives it goes.
+		v.tier = v.Tier()
+		v.Class = ClassUnknown
+		return v, ErrDirty
 	}
 	return v, nil
 }

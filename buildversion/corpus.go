@@ -18,10 +18,12 @@ package buildversion
 
 import _ "embed"
 
-// Corpus is testdata/build-versions.txt: one case per line, the expected class
-// as Class.String spells it, one space, then the version string up to the end
-// of the line. Blank lines and lines starting with "#" are not cases. A reader
-// of the grammar in another module runs every case. Treat it as read-only.
+// Corpus is testdata/build-versions.txt: one case per line, in three columns
+// with one space between them. They are the expected class as Class.String
+// spells it, the expected Version.Tier with "-" for the empty string, and the
+// version string up to the end of the line. Blank lines and lines starting with
+// "#" are not cases. A reader of the grammar in another module runs every case.
+// Treat it as read-only.
 //
 //go:embed testdata/build-versions.txt
 var Corpus string

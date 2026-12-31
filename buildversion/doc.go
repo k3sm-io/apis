@@ -32,6 +32,13 @@ limitations under the License.
 // Version. The commit is read by its position, so one made only of digits, or
 // one that starts with a zero, is still a commit.
 //
+// A missing leading "v" is accepted here. A writer or a check that requires the
+// "v", as a release tag does, enforces that itself.
+//
+// A build from a modified tree is ClassUnknown with ErrDirty, so a caller that
+// looks only at the class refuses it. It is the one unknown version whose fields
+// Parse fills in, for display and for a refusal message.
+//
 // X.Y.Z-rc.0 has a class of its own, ClassCandidateZero. It is never cut, and a
 // gate must not accept it.
 //
@@ -42,8 +49,8 @@ limitations under the License.
 // other number, ASCII only.
 //
 // This package does not order versions. A class says what a string is; whether
-// to accept it is the caller's policy, and a caller that needs a clean build
-// checks Version.Dirty as well as the class.
+// to accept it is the caller's policy. A caller that sees ClassUnknown never
+// compares the version, whatever its other fields hold.
 //
 // Corpus is the table of cases every reader of the grammar is held to,
 // whatever language it is written in.

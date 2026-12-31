@@ -1,191 +1,195 @@
 # The build version grammar, as one corpus for every reader of it.
 #
-# Each line is two columns with one space between them:
+# Each line is three columns with one space between them:
 #
 #   1. the class the string must get: release, candidate, candidate-zero, roll,
 #      full, test or unknown;
-#   2. the version string, up to the end of the line.
+#   2. the tier word the reader must report: release, rc, full or test, or "-"
+#      for none;
+#   3. the version string, up to the end of the line.
 #
-# Blank lines and lines starting with "#" are not cases. The tier word follows
-# from the class: candidate, candidate-zero and roll are "rc", unknown has none,
-# and each other class is its own word. A ".dirty" version keeps its class, and
-# the reader reports the modified tree separately.
+# Blank lines and lines starting with "#" are not cases. An unknown row with a
+# tier word is a build from a modified tree: the reader must call it unknown,
+# give the modified tree as the reason, and keep the word for display. Every
+# other unknown row has no tier word.
 
 # A release and a cut candidate. The leading "v" is optional.
-release 0.3.2
-release v0.3.2
-release 0.0.0
-candidate 0.3.2-rc.1
-candidate v0.3.2-rc.1
-candidate 0.3.2-rc.2
+release release 0.3.2
+release release v0.3.2
+release release 0.0.0
+candidate rc 0.3.2-rc.1
+candidate rc v0.3.2-rc.1
+candidate rc 0.3.2-rc.2
 
 # Candidate zero is never cut. It has its own class, and no gate accepts it.
-candidate-zero 0.3.2-rc.0
+candidate-zero rc 0.3.2-rc.0
 
-# A roll build, a full build and a test build, with and without a commit.
-roll 0.3.2-rc.0.57
-roll 0.3.2-rc.0.0
-roll 0.3.2-rc.0.57+2eda966a1b2c
-roll v0.3.2-rc.0.57+2eda966a1b2c
-roll 0.3.2-rc.0.57+2eda966a1b2c.dirty
-full 0.3.2-full.57
-full 0.3.2-full.57+2eda966a1b2c
-full v0.3.2-full.57+2eda966a1b2c
-full 0.3.2-full.57+2eda966a1b2c.dirty
-test 0.3.2-test.57
-test 0.3.2-test.57+2eda966a1b2c
-test v0.3.2-test.57+2eda966a1b2c
-test 0.3.2-test.57+2eda966a1b2c.dirty
-test 0.0.0-test.0+2eda966a1b2c
-test 0.0.0-test.0+2eda966a1b2c.dirty
+# A roll build, a full build and a test build, with and without a commit. From
+# a modified tree each is unknown.
+roll rc 0.3.2-rc.0.57
+roll rc 0.3.2-rc.0.0
+roll rc 0.3.2-rc.0.57+2eda966a1b2c
+roll rc v0.3.2-rc.0.57+2eda966a1b2c
+unknown rc 0.3.2-rc.0.57+2eda966a1b2c.dirty
+full full 0.3.2-full.57
+full full 0.3.2-full.57+2eda966a1b2c
+full full v0.3.2-full.57+2eda966a1b2c
+unknown full 0.3.2-full.57+2eda966a1b2c.dirty
+test test 0.3.2-test.57
+test test 0.3.2-test.57+2eda966a1b2c
+test test v0.3.2-test.57+2eda966a1b2c
+unknown test 0.3.2-test.57+2eda966a1b2c.dirty
+test test 0.0.0-test.0+2eda966a1b2c
+unknown test 0.0.0-test.0+2eda966a1b2c.dirty
 
 # The node spelling: the "+" is written as ".".
-roll 0.3.2-rc.0.57.2eda966a1b2c
-roll 0.3.2-rc.0.57.2eda966a1b2c.dirty
-full 0.3.2-full.57.2eda966a1b2c
-full v0.3.2-full.57.2eda966a1b2c
-full 0.3.2-full.57.2eda966a1b2c.dirty
-test 0.3.2-test.57.2eda966a1b2c
-test 0.3.2-test.57.2eda966a1b2c.dirty
+roll rc 0.3.2-rc.0.57.2eda966a1b2c
+unknown rc 0.3.2-rc.0.57.2eda966a1b2c.dirty
+full full 0.3.2-full.57.2eda966a1b2c
+full full v0.3.2-full.57.2eda966a1b2c
+unknown full 0.3.2-full.57.2eda966a1b2c.dirty
+test test 0.3.2-test.57.2eda966a1b2c
+unknown test 0.3.2-test.57.2eda966a1b2c.dirty
 
 # A commit that starts with a zero, or is all digits, is still a commit.
-roll 0.3.2-rc.0.57+0eda966a1b2c
-roll 0.3.2-rc.0.57.0eda966a1b2c
-roll 0.3.2-rc.0.57.012345678901
-roll 0.3.2-rc.0.57.012345678901.dirty
-full 0.3.2-full.57+012345678901
-full 0.3.2-full.57.012345678901
-full 0.3.2-full.57.000000000000
-test 0.3.2-test.57.123456789012
-test 0.3.2-test.57.012345678901.dirty
+roll rc 0.3.2-rc.0.57+0eda966a1b2c
+roll rc 0.3.2-rc.0.57.0eda966a1b2c
+roll rc 0.3.2-rc.0.57.012345678901
+unknown rc 0.3.2-rc.0.57.012345678901.dirty
+full full 0.3.2-full.57+012345678901
+full full 0.3.2-full.57.012345678901
+full full 0.3.2-full.57.000000000000
+test test 0.3.2-test.57.123456789012
+unknown test 0.3.2-test.57.012345678901.dirty
 
 # A release and a candidate take no tail, in either spelling.
-unknown 0.3.2+2eda966a1b2c
-unknown 0.3.2+2eda966a1b2c.dirty
-unknown 0.3.2.2eda966a1b2c
-unknown 0.3.2-rc.1+2eda966a1b2c
-unknown 0.3.2-rc.1+2eda966a1b2c.dirty
-unknown 0.3.2-rc.1.2eda966a1b2c
-unknown 0.3.2-rc.0+2eda966a1b2c
-unknown 0.3.2-rc.0.2eda966a1b2c
+unknown - 0.3.2+2eda966a1b2c
+unknown - 0.3.2+2eda966a1b2c.dirty
+unknown - 0.3.2.2eda966a1b2c
+unknown - 0.3.2-rc.1+2eda966a1b2c
+unknown - 0.3.2-rc.1+2eda966a1b2c.dirty
+unknown - 0.3.2-rc.1.2eda966a1b2c
+unknown - 0.3.2-rc.0+2eda966a1b2c
+unknown - 0.3.2-rc.0.2eda966a1b2c
 
 # A tail in any other spelling.
-unknown 0.3.2-full.57+
-unknown 0.3.2-full.57+2EDA966A1B2C
-unknown 0.3.2-full.57+2eda966a1b2g
-unknown 0.3.2-full.57+dirty
-unknown 0.3.2-full.57.dirty
-unknown 0.3.2-full.57+2eda966a1b2c.DIRTY
-unknown 0.3.2-full.57+2eda966a1b2c.dirty.dirty
-unknown 0.3.2-full.57+2eda966a1b2c.other
-unknown 0.3.2-full.57+2eda966a1b2c-dirty
-unknown 0.3.2-full.57.2eda966a1b2c+dirty
-unknown 0.3.2-full.57.2eda966a1b2c+2eda966a1b2c
-unknown 0.3.2-full.57+2eda966a1b2c+dirty
+unknown - 0.3.2-full.57+
+unknown - 0.3.2-full.57+2EDA966A1B2C
+unknown - 0.3.2-full.57+2eda966a1b2g
+unknown - 0.3.2-full.57+dirty
+unknown - 0.3.2-full.57.dirty
+unknown - 0.3.2-full.57+2eda966a1b2c.DIRTY
+unknown - 0.3.2-full.57+2eda966a1b2c.dirty.dirty
+unknown - 0.3.2-full.57+2eda966a1b2c.other
+unknown - 0.3.2-full.57+2eda966a1b2c-dirty
+unknown - 0.3.2-full.57.2eda966a1b2c+dirty
+unknown - 0.3.2-full.57.2eda966a1b2c+2eda966a1b2c
+unknown - 0.3.2-full.57+2eda966a1b2c+dirty
 
 # A build tier in any other spelling.
-unknown 0.3.2-full
-unknown 0.3.2-full.
-unknown 0.3.2-full57
-unknown 0.3.2-FULL.57
-unknown 0.3.2-full.x
-unknown 0.3.2-full.-1
-unknown 0.3.2-full.57.58
-unknown 0.3.2-full+2eda966a1b2c
-unknown 0.3.2-test
-unknown 0.3.2-test.057
-unknown 0.3.2-rc.0.
-unknown 0.3.2-rc.0.057
-unknown 0.3.2-rc.00.57
-unknown 0.3.2-rc.1.57
-unknown 0.3.2-release.57
-unknown 0.3.2-
-unknown vv0.3.2
-unknown 0.3.2 rc.1
-unknown v1.36.2+k3sm.0.3.2-full.57.2eda966a1b2c
+unknown - 0.3.2-full
+unknown - 0.3.2-full.
+unknown - 0.3.2-full57
+unknown - 0.3.2-FULL.57
+unknown - 0.3.2-full.x
+unknown - 0.3.2-full.-1
+unknown - 0.3.2-full.57.58
+unknown - 0.3.2-full+2eda966a1b2c
+unknown - 0.3.2-test
+unknown - 0.3.2-test.057
+unknown - 0.3.2-rc.0.
+unknown - 0.3.2-rc.0.057
+unknown - 0.3.2-rc.00.57
+unknown - 0.3.2-rc.1.57
+unknown - 0.3.2-release.57
+unknown - 0.3.2-
+unknown - vv0.3.2
+unknown - 0.3.2 rc.1
+unknown - v1.36.2+k3sm.0.3.2-full.57.2eda966a1b2c
 
 # The older development, snapshot and pseudo-version forms.
-unknown dev
-unknown dev.dirty
-unknown v0.0.0-unknown
-unknown 0.1.0-dev.2eda966a1b2c
-unknown 0.1.0-dev.2eda966a1b2c.dirty
-unknown 0.3.2-snapshot-2eda966
-unknown v0.3.2-0.20261015120000-0123456789ab
-unknown v0.3.2-0.20261015120000-0123456789ab+dirty
-unknown v0.3.2-0.20261015120000-0123456789ab.dirty
-unknown v0.3.2-rc.0.0.20261015120000-0123456789ab
+unknown - dev
+unknown - dev.dirty
+unknown - v0.0.0-unknown
+unknown - 0.1.0-dev.2eda966a1b2c
+unknown - 0.1.0-dev.2eda966a1b2c.dirty
+unknown - 0.3.2-snapshot-2eda966
+unknown - v0.3.2-0.20261015120000-0123456789ab
+unknown - v0.3.2-0.20261015120000-0123456789ab+dirty
+unknown - v0.3.2-0.20261015120000-0123456789ab.dirty
+unknown - v0.3.2-rc.0.0.20261015120000-0123456789ab
 
 # Limits, each at the bound and one past it. X, Y, Z and C have at most 9 digits
 # and N at most 4.
-release 999999999.0.0
-unknown 1000000000.0.0
-release 0.999999999.0
-unknown 0.1000000000.0
-release 0.0.999999999
-unknown 0.0.1000000000
-unknown 99999999999999999999.0.0
-candidate 0.3.2-rc.9999
-unknown 0.3.2-rc.10000
-roll 0.3.2-rc.0.999999999
-unknown 0.3.2-rc.0.1000000000
-full 0.3.2-full.999999999
-unknown 0.3.2-full.1000000000
-test 0.3.2-test.999999999
-unknown 0.3.2-test.1000000000
+release release 999999999.0.0
+unknown - 1000000000.0.0
+release release 0.999999999.0
+unknown - 0.1000000000.0
+release release 0.0.999999999
+unknown - 0.0.1000000000
+unknown - 99999999999999999999.0.0
+candidate rc 0.3.2-rc.9999
+unknown - 0.3.2-rc.10000
+roll rc 0.3.2-rc.0.999999999
+unknown - 0.3.2-rc.0.1000000000
+full full 0.3.2-full.999999999
+unknown - 0.3.2-full.1000000000
+test test 0.3.2-test.999999999
+unknown - 0.3.2-test.1000000000
 # A commit has exactly 12 digits.
-unknown 0.3.2-full.57+2eda966a1b2
-unknown 0.3.2-full.57+2eda966a1b2c3
-unknown 0.3.2-full.57.2eda966a1b2
-unknown 0.3.2-full.57.2eda966a1b2c3
-# The longest known version, far inside the length limit.
-full v999999999.999999999.999999999-full.999999999+2eda966a1b2c.dirty
-# 8 identifiers after X.Y.Z, then 9. No known form has more than 5.
-unknown 0.3.2-full.57.2eda966a1b2c.dirty.a.b.c.d
-unknown 0.3.2-full.57.2eda966a1b2c.dirty.a.b.c.d.e
+unknown - 0.3.2-full.57+2eda966a1b2
+unknown - 0.3.2-full.57+2eda966a1b2c3
+unknown - 0.3.2-full.57.2eda966a1b2
+unknown - 0.3.2-full.57.2eda966a1b2c3
+# The longest version, clean and dirty, far inside the length limit.
+full full v999999999.999999999.999999999-full.999999999+2eda966a1b2c
+unknown full v999999999.999999999.999999999-full.999999999+2eda966a1b2c.dirty
+# 8 identifiers after X.Y.Z, then 9. No form has more than 5.
+unknown - 0.3.2-full.57.2eda966a1b2c.dirty.a.b.c.d
+unknown - 0.3.2-full.57.2eda966a1b2c.dirty.a.b.c.d.e
 # 128 bytes, then 129.
-unknown 0.3.2-full.57.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-unknown 0.3.2-full.57.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+unknown - 0.3.2-full.57.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+unknown - 0.3.2-full.57.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 # ASCII only: an accented letter, and a digit that is not an ASCII digit.
-unknown 0.3.2-full.57é
-unknown 0.3.2-full.5７
+unknown - 0.3.2-full.57é
+unknown - 0.3.2-full.5７
 
 # The release tags a channel offers. Only the class name differs for rc.0.
-release v0.0.0
-release v0.3.0
-candidate-zero v0.3.0-rc.0
-candidate v0.3.0-rc.1
-candidate v0.3.0-rc.9
-candidate v0.3.0-rc.10
-candidate v0.3.0-rc.9999
-release v10.20.30
-release v999999999.999999999.999999999
+release release v0.0.0
+release release v0.3.0
+candidate-zero rc v0.3.0-rc.0
+candidate rc v0.3.0-rc.1
+candidate rc v0.3.0-rc.9
+candidate rc v0.3.0-rc.10
+candidate rc v0.3.0-rc.9999
+release release v10.20.30
+release release v999999999.999999999.999999999
 
 # Strings a channel refuses as a tag. 9.0.0 is a release here, because the "v"
 # is optional in a build version and required in a tag.
-release 9.0.0
-unknown V9.0.0
-unknown v9.0
-unknown v9.0.0.0
-unknown v09.0.0
-unknown v9.00.0
-unknown v9.0.00
-unknown v1000000000.0.0
-unknown v9.0.0-rc
-unknown v9.0.0-rc.
-unknown v9.0.0-rc1
-unknown v9.0.0-RC.1
-unknown v9.0.0-rc.01
-unknown v9.0.0-rc.10000
-unknown v9.0.0-rc.1.2
-unknown v9.0.0-rc.1+build.5
-unknown v9.0.0-alpha
-unknown v9.0.0-beta.1
-unknown v9.0.0+build.5
-unknown v9.0.0-dev
-unknown v9.0.0-dirty
-unknown v9.0.0.dirty
-unknown v9.0.0+dirty
-unknown v0.0.0-20261015120000-0123456789ab
-unknown v9.0.1-0.20261015120000-0123456789ab
-unknown v9.0.1-rc.1.0.20261015120000-0123456789ab
+release release 9.0.0
+unknown - V9.0.0
+unknown - v9.0
+unknown - v9.0.0.0
+unknown - v09.0.0
+unknown - v9.00.0
+unknown - v9.0.00
+unknown - v1000000000.0.0
+unknown - v9.0.0-rc
+unknown - v9.0.0-rc.
+unknown - v9.0.0-rc1
+unknown - v9.0.0-RC.1
+unknown - v9.0.0-rc.01
+unknown - v9.0.0-rc.10000
+unknown - v9.0.0-rc.1.2
+unknown - v9.0.0-rc.1+build.5
+unknown - v9.0.0-alpha
+unknown - v9.0.0-beta.1
+unknown - v9.0.0+build.5
+unknown - v9.0.0-dev
+unknown - v9.0.0-dirty
+unknown - v9.0.0.dirty
+unknown - v9.0.0+dirty
+unknown - v0.0.0-20261015120000-0123456789ab
+unknown - v9.0.1-0.20261015120000-0123456789ab
+unknown - v9.0.1-rc.1.0.20261015120000-0123456789ab

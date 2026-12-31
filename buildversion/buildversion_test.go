@@ -24,7 +24,9 @@ import (
 
 // corpusRow is one case of Corpus.
 type corpusRow struct {
-	class, version string
+	class   string
+	tier    string // empty where the corpus has "-"
+	version string
 }
 
 // corpusRows returns the cases of Corpus.
@@ -36,11 +38,15 @@ func corpusRows(tb testing.TB) []corpusRow {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		class, version, ok := strings.Cut(line, " ")
-		if !ok || version == "" {
-			tb.Fatalf("corpus line %q is not a class and a version", line)
+		cols := strings.SplitN(line, " ", 3)
+		if len(cols) != 3 || cols[1] == "" || cols[2] == "" {
+			tb.Fatalf("corpus line %q is not a class, a tier and a version", line)
 		}
-		rows = append(rows, corpusRow{class, version})
+		row := corpusRow{class: cols[0], tier: cols[1], version: cols[2]}
+		if row.tier == "-" {
+			row.tier = ""
+		}
+		rows = append(rows, row)
 	}
 	if len(rows) == 0 {
 		tb.Fatal("the corpus holds no case; the go:embed directive did not match")
@@ -49,7 +55,8 @@ func corpusRows(tb testing.TB) []corpusRow {
 }
 
 func TestBuildVersionCorpus(t *testing.T) {
-	// The class names the corpus may use, and the tier word of each.
+	// The class names the corpus may use, and the tier word of each. An unknown
+	// row with a tier word is a dirty build.
 	tiers := map[string]string{
 		"release":        "release",
 		"candidate":      "rc",
@@ -60,25 +67,39 @@ func TestBuildVersionCorpus(t *testing.T) {
 		"unknown":        "",
 	}
 	seen := map[string]bool{}
+	dirty := map[string]bool{}
 	for _, row := range corpusRows(t) {
 		seen[row.class] = true
+		if row.class == "unknown" && row.tier != "" {
+			dirty[row.tier] = true
+		}
 		t.Run(row.version, func(t *testing.T) {
 			tier, ok := tiers[row.class]
 			if !ok {
 				t.Fatalf("the corpus names an unknown class %q", row.class)
 			}
+			if row.class != "unknown" && row.tier != tier {
+				t.Fatalf("the corpus gives class %s the tier %q, want %q", row.class, row.tier, tier)
+			}
 			v, err := Parse(row.version)
 			if got := v.Class.String(); got != row.class {
 				t.Fatalf("Parse(%q) class = %s (error %v), want %s", row.version, got, err, row.class)
 			}
-			if got := v.Tier(); got != tier {
-				t.Errorf("Parse(%q).Tier() = %q, want %q", row.version, got, tier)
+			if got := v.Tier(); got != row.tier {
+				t.Errorf("Parse(%q).Tier() = %q, want %q", row.version, got, row.tier)
 			}
 			if row.class == "unknown" {
 				if err == nil {
 					t.Errorf("Parse(%q) gave no error for an unknown version", row.version)
 				}
-				if v != (Version{}) {
+				if got := v.String(); got != "unknown" {
+					t.Errorf("Parse(%q).String() = %q, want unknown", row.version, got)
+				}
+				isDirty := row.tier != ""
+				if errors.Is(err, ErrDirty) != isDirty || v.Dirty != isDirty {
+					t.Errorf("Parse(%q) = %+v, %v, want dirty %t", row.version, v, err, isDirty)
+				}
+				if !isDirty && v != (Version{}) {
 					t.Errorf("Parse(%q) = %+v, want the zero Version", row.version, v)
 				}
 				return
@@ -105,28 +126,43 @@ func TestBuildVersionCorpus(t *testing.T) {
 			t.Errorf("the corpus holds no case of class %s", class)
 		}
 	}
+	for _, tier := range []string{"full", "test", "rc"} {
+		if !dirty[tier] {
+			t.Errorf("the corpus holds no dirty case of tier %s", tier)
+		}
+	}
 }
 
 func TestParseFields(t *testing.T) {
+	const sha = "2eda966a1b2c"
 	tests := []struct {
-		in   string
-		want Version
+		in      string
+		want    Version
+		wantErr error
 	}{
-		{"v1.2.3", Version{Class: ClassRelease, Major: 1, Minor: 2, Patch: 3}},
-		{"1.2.3-rc.4", Version{Class: ClassCandidate, Major: 1, Minor: 2, Patch: 3, Candidate: 4}},
-		{"1.2.3-rc.0", Version{Class: ClassCandidateZero, Major: 1, Minor: 2, Patch: 3}},
-		{"1.2.3-rc.0.57", Version{Class: ClassRoll, Major: 1, Minor: 2, Patch: 3, Count: 57}},
-		{"1.2.3-rc.0.57+0eda966a1b2c", Version{Class: ClassRoll, Major: 1, Minor: 2, Patch: 3, Count: 57, SHA: "0eda966a1b2c"}},
-		{"1.2.3-rc.0.57.0eda966a1b2c", Version{Class: ClassRoll, Major: 1, Minor: 2, Patch: 3, Count: 57, SHA: "0eda966a1b2c"}},
-		{"1.2.3-full.57.012345678901", Version{Class: ClassFull, Major: 1, Minor: 2, Patch: 3, Count: 57, SHA: "012345678901"}},
-		{"1.2.3-test.0+2eda966a1b2c.dirty", Version{Class: ClassTest, Major: 1, Minor: 2, Patch: 3, SHA: "2eda966a1b2c", Dirty: true}},
-		{"1.2.3-test.0.2eda966a1b2c.dirty", Version{Class: ClassTest, Major: 1, Minor: 2, Patch: 3, SHA: "2eda966a1b2c", Dirty: true}},
+		{"v1.2.3", Version{Class: ClassRelease, Major: 1, Minor: 2, Patch: 3}, nil},
+		{"1.2.3-rc.4", Version{Class: ClassCandidate, Major: 1, Minor: 2, Patch: 3, Candidate: 4}, nil},
+		{"1.2.3-rc.0", Version{Class: ClassCandidateZero, Major: 1, Minor: 2, Patch: 3}, nil},
+		{"1.2.3-rc.0.57", Version{Class: ClassRoll, Major: 1, Minor: 2, Patch: 3, Count: 57}, nil},
+		{"1.2.3-rc.0.57+0eda966a1b2c", Version{Class: ClassRoll, Major: 1, Minor: 2, Patch: 3, Count: 57, SHA: "0eda966a1b2c"}, nil},
+		{"1.2.3-rc.0.57.0eda966a1b2c", Version{Class: ClassRoll, Major: 1, Minor: 2, Patch: 3, Count: 57, SHA: "0eda966a1b2c"}, nil},
+		{"1.2.3-full.57.012345678901", Version{Class: ClassFull, Major: 1, Minor: 2, Patch: 3, Count: 57, SHA: "012345678901"}, nil},
+		{"1.2.3-test.0+2eda966a1b2c", Version{Class: ClassTest, Major: 1, Minor: 2, Patch: 3, SHA: sha}, nil},
+		// A dirty build is unknown and keeps what the string named.
+		{"1.2.3-test.4+2eda966a1b2c.dirty", Version{Major: 1, Minor: 2, Patch: 3, Count: 4, SHA: sha, Dirty: true, tier: "test"}, ErrDirty},
+		{"1.2.3-test.4.2eda966a1b2c.dirty", Version{Major: 1, Minor: 2, Patch: 3, Count: 4, SHA: sha, Dirty: true, tier: "test"}, ErrDirty},
+		{"1.2.3-full.4+2eda966a1b2c.dirty", Version{Major: 1, Minor: 2, Patch: 3, Count: 4, SHA: sha, Dirty: true, tier: "full"}, ErrDirty},
+		{"1.2.3-rc.0.4+2eda966a1b2c.dirty", Version{Major: 1, Minor: 2, Patch: 3, Count: 4, SHA: sha, Dirty: true, tier: "rc"}, ErrDirty},
+		// Without a commit, or on a candidate, ".dirty" is malformed.
+		{"1.2.3-full.4.dirty", Version{}, ErrMalformed},
+		{"1.2.3-full.4+dirty", Version{}, ErrMalformed},
+		{"1.2.3-rc.4+2eda966a1b2c.dirty", Version{}, ErrMalformed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.in, func(t *testing.T) {
 			got, err := Parse(tt.in)
-			if err != nil || got != tt.want {
-				t.Errorf("Parse(%q) = %+v, %v, want %+v", tt.in, got, err, tt.want)
+			if !errors.Is(err, tt.wantErr) || got != tt.want {
+				t.Errorf("Parse(%q) = %+v, %v, want %+v, %v", tt.in, got, err, tt.want, tt.wantErr)
 			}
 		})
 	}
@@ -219,8 +255,9 @@ func TestParseOldForms(t *testing.T) {
 }
 
 // FuzzParse holds Parse to its contract on any input: it never panics, it knows
-// nothing over the length limit, an error and ClassUnknown come together, and a
-// known version survives a round trip through String.
+// nothing over the length limit, an error and ClassUnknown come together, only a
+// dirty build has both an error and filled-in fields, and a known version
+// survives a round trip through String.
 func FuzzParse(f *testing.F) {
 	for _, row := range corpusRows(f) {
 		f.Add(row.version)
@@ -234,7 +271,22 @@ func FuzzParse(f *testing.F) {
 			t.Fatalf("Parse of %d bytes gave class %s, want unknown", len(s), v.Class)
 		}
 		if err != nil {
+			if got := v.String(); got != "unknown" {
+				t.Fatalf("Parse(%q).String() = %q, want unknown", s, got)
+			}
+			if !errors.Is(err, ErrDirty) {
+				if v != (Version{}) {
+					t.Fatalf("Parse(%q) = %+v with error %v, want the zero Version", s, v, err)
+				}
+				return
+			}
+			if !v.Dirty || v.SHA == "" || v.Tier() == "" {
+				t.Fatalf("Parse(%q) = %+v, want a dirty build with its commit and tier", s, v)
+			}
 			return
+		}
+		if v.Dirty {
+			t.Fatalf("Parse(%q) = %+v, a dirty build of a known class", s, v)
 		}
 		again, err := Parse(v.String())
 		if err != nil {
