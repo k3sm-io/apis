@@ -203,8 +203,10 @@ service Images {
   // unset platform selects the single record, and is an error when several exist.
   //
   // Status contract: NOT_FOUND when no record matches, so untag is not
-  // idempotent. FAILED_PRECONDITION for any non-empty digest. INVALID_ARGUMENT
-  // for an empty reference or a platform made only of whitespace.
+  // idempotent. FAILED_PRECONDITION, removing nothing, for any non-empty digest,
+  // or when platform is unset and the reference is pinned for more than one
+  // platform. INVALID_ARGUMENT for an empty reference or a platform made only of
+  // whitespace.
   rpc UntagImage(UntagImageRequest) returns (UntagImageResponse) {
     option deprecated = true;
   }

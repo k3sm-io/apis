@@ -219,8 +219,10 @@ type ImagesClient interface {
 	// unset platform selects the single record, and is an error when several exist.
 	//
 	// Status contract: NOT_FOUND when no record matches, so untag is not
-	// idempotent. FAILED_PRECONDITION for any non-empty digest. INVALID_ARGUMENT
-	// for an empty reference or a platform made only of whitespace.
+	// idempotent. FAILED_PRECONDITION, removing nothing, for any non-empty digest,
+	// or when platform is unset and the reference is pinned for more than one
+	// platform. INVALID_ARGUMENT for an empty reference or a platform made only of
+	// whitespace.
 	UntagImage(ctx context.Context, in *UntagImageRequest, opts ...grpc.CallOption) (*UntagImageResponse, error)
 	// InspectImage reports what the store knows about one image — the `docker
 	// inspect` analog, and the read side of the tag verbs above.
@@ -599,8 +601,10 @@ type ImagesServer interface {
 	// unset platform selects the single record, and is an error when several exist.
 	//
 	// Status contract: NOT_FOUND when no record matches, so untag is not
-	// idempotent. FAILED_PRECONDITION for any non-empty digest. INVALID_ARGUMENT
-	// for an empty reference or a platform made only of whitespace.
+	// idempotent. FAILED_PRECONDITION, removing nothing, for any non-empty digest,
+	// or when platform is unset and the reference is pinned for more than one
+	// platform. INVALID_ARGUMENT for an empty reference or a platform made only of
+	// whitespace.
 	UntagImage(context.Context, *UntagImageRequest) (*UntagImageResponse, error)
 	// InspectImage reports what the store knows about one image — the `docker
 	// inspect` analog, and the read side of the tag verbs above.
