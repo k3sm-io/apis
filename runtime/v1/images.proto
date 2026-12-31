@@ -186,12 +186,14 @@ service Images {
   // DEPRECATED: the node's image store is becoming an internal pull cache, and
   // user images live in the cluster registry. Retained on the wire for skew.
   //
-  // UntagImage removes ONE record from the daemon's operator pin file. It is an
-  // authorized, local removal that the operator asked for, never a side effect of
-  // fetched content.
+  // UntagImage removes ONE record from the daemon's operator pin file. It is the
+  // provenance model's sanctioned EXPLICIT UNTAG: an authorized, local removal
+  // that the operator asked for, never a side effect of fetched content.
   //
-  // It does not change the image index or the cluster-registry names. It deletes
-  // no blob. Only PruneImages reclaims content.
+  // Untag removes a NAME, not bytes. It does not change the image index or the
+  // cluster-registry names, and it deletes no blob. Only PruneImages reclaims
+  // content. So removing a pin for a name that a live pod's root still pins
+  // leaves the content reachable and the pod unharmed.
   //
   // Deliberately distinct from RemoveImage, whose refusal stands: the shipped
   // daemon answers RemoveImage with UNIMPLEMENTED as a design statement, because
